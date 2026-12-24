@@ -6,7 +6,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width
 const b = await chromium.launch()
 for (const n of [180, 192, 512]) {
   const p = await b.newPage({ viewport: { width: n, height: n } })
-  await p.setContent(`<style>*{margin:0;display:block}</style>${svg}`)
+  await p.setContent(`<style>body{margin:0}svg{display:block}</style>${svg}`)
   await p.screenshot({ path: new URL(`../web/public/icon-${n}.png`, import.meta.url).pathname.slice(process.platform === 'win32' ? 1 : 0) })
 }
 await b.close()
