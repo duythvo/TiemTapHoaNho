@@ -14,12 +14,12 @@ const congTrong = () => new Promise<number>((ok) => {
   const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as any).port; s.close(() => ok(p)) })
 })
 
-export async function khoiDong() {
+export async function khoiDong(giaoDien?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'tiem-'))
   const chung = ['--dir', dir, '--hooksDir', join(GOC, 'backend/pb_hooks'), '--migrationsDir', join(GOC, 'backend/pb_migrations')]
   execFileSync(EXE, ['superuser', 'upsert', 'goc@test.local', 'matkhau12345', ...chung], { stdio: 'pipe' })
   const url = `http://127.0.0.1:${await congTrong()}`
-  const p = spawn(EXE, ['serve', '--http', url.slice(7), '--automigrate=false', ...chung], { stdio: 'pipe' })
+  const p = spawn(EXE, ['serve', '--http', url.slice(7), '--automigrate=false', ...(giaoDien ? ['--publicDir', giaoDien] : []), ...chung], { stdio: 'pipe' })
   let log = ''
   p.stdout.on('data', (d) => (log += d)); p.stderr.on('data', (d) => (log += d))
   for (let i = 0; ; i++) {
@@ -44,11 +44,11 @@ export async function khoiDong() {
     const r = await goc('POST', '/api/collections/users/records', { username, name, password: 'matkhau12345', passwordConfirm: 'matkhau12345' })
     if (r.s !== 200) throw new Error(JSON.stringify(r.j))
   }
-  const tokenMe = await vao('users', 'me')
-  const me = goi(tokenMe), ba = goi(await vao('users', 'ba'))
+  const tokenMe = await vao('users', 'me'), tokenBa = await vao('users', 'ba')
+  const me = goi(tokenMe), ba = goi(tokenBa)
   let dem = 0
   return {
-    url, khach: goi(), goc, me, ba, tokenMe, tokenGoc: await vao('_superusers', 'goc@test.local'),
+    url, khach: goi(), goc, me, ba, tokenMe, tokenBa, tokenGoc: await vao('_superusers', 'goc@test.local'),
     khoa: () => `khoa-test-${++dem}`,
     async themHang(o: object = {}) {
       const r = await me('POST', '/api/collections/san_pham/records', { ten: 'Hàng ' + ++dem, gia_ban: 15000, don_vi: 'gói', dang_ban: true, ...o })

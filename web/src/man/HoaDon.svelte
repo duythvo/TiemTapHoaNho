@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { RecordModel } from 'pocketbase'
   import CuonThem from '../chung/CuonThem.svelte'
   import KeoTaiLai from '../chung/KeoTaiLai.svelte'
@@ -34,7 +35,7 @@
   $effect(() => { void loc; const h = setTimeout(() => { lanDau = !ds.length; tai(true) }, ma ? 300 : 0); return () => clearTimeout(h) })
   // Vừa bán hoặc huỷ xong thì tải lại khi mở tab
   let daThay = suKien.hoaDon
-  $effect(() => { if (hien && suKien.hoaDon !== daThay) { daThay = suKien.hoaDon; tai(true) } })
+  $effect(() => { if (hien && suKien.hoaDon !== daThay) { daThay = suKien.hoaDon; untrack(() => tai(true)) } })
   pb.collection('users').getFullList({ sort: 'name', ...mo }).then((x) => (nguoiBan = x), () => {})
   const nhom = $derived.by(() => {
     const m = new Map<string, RecordModel[]>()

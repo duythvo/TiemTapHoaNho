@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import ShoppingCart from '@lucide/svelte/icons/shopping-cart'
   import Package from '@lucide/svelte/icons/package'
   import ReceiptText from '@lucide/svelte/icons/receipt-text'
@@ -21,14 +22,14 @@
   const tab = $derived(['ban', 'hang', 'hoa-don', 'quan-ly'].includes(duong.phan[0]) ? duong.phan[0] : 'ban')
   const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, { id: 'hoa-don', ten: 'Hoá đơn', Icon: ReceiptText }]
   let daMo = $state<Record<string, boolean>>({})
-  $effect(() => { daMo[tab] = true }) // tab đã mở thì giữ nguyên bộ lọc và vị trí cuộn
+  $effect(() => { const t = tab; untrack(() => (daMo[t] = true)) }) // tab đã mở thì giữ nguyên bộ lọc và vị trí cuộn
 
   let xong = $state(false)
   Promise.all([hang.napMay(), gio.napMay()]).finally(() => (xong = true))
+  const idNguoi = $derived(phien.nguoi?.id)
   $effect(() => {
-    if (!phien.nguoi?.id || !xong) return
-    giuDangNhap()
-    hang.tai().catch(() => {})
+    if (!idNguoi || !xong) return
+    untrack(() => { giuDangNhap(); hang.tai().catch(() => {}) })
     const nghi = setTimeout(() => layBoQuet().catch(() => {}), 2500) // nạp sẵn bộ quét
     const lai = () => { if (!document.hidden) hang.tai().catch(() => {}) }
     document.addEventListener('visibilitychange', lai)

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import Minus from '@lucide/svelte/icons/minus'
   import NotepadText from '@lucide/svelte/icons/notepad-text'
   import Plus from '@lucide/svelte/icons/plus'
@@ -32,7 +33,7 @@
   }
   $effect(() => {
     if (!hien) return
-    demNhap()
+    untrack(demNhap)
     const lai = () => { if (!document.hidden) demNhap() }
     document.addEventListener('visibilitychange', lai)
     const bo = ngheMayQuet((ma) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
   import { chuLoi, laLoiMang, mo, pb } from '../../lib/api'
   import { di } from '../../lib/duong.svelte'
@@ -16,7 +17,7 @@
     if (tu > den) { loi = 'Ngày bắt đầu phải trước ngày kết thúc'; return }
     try { const r = await pb.send<TK>('/api/tiem/thong-ke', { query: { tu, den }, ...mo }); if (l === luot) tk = r } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem số liệu' : chuLoi(e) }
   }
-  $effect(() => { void [tu, den]; tai() })
+  $effect(() => { void [tu, den]; untrack(tai) })
   // Ngày không bán vẫn hiện cột trống
   const cot = $derived.by(() => {
     if (!tk) return []
