@@ -23,10 +23,10 @@
   * { min-width: 0; }
 }
 @layer components {
-  .nut { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center font-semibold leading-tight active:scale-[.98]; }
-  .nut-chinh { @apply nut bg-chinh text-white; }
-  .nut-phu { @apply nut border border-vien bg-white text-chu; }
-  .nut-loi { @apply nut border border-loi bg-white text-loi; }
+  .nut, .nut-chinh, .nut-phu, .nut-loi { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center font-semibold leading-tight active:scale-[.98]; }
+  .nut-chinh { @apply bg-chinh text-white; }
+  .nut-phu { @apply border border-vien bg-white text-chu; }
+  .nut-loi { @apply border border-loi bg-white text-loi; }
   .nut-tron { @apply inline-flex size-12 shrink-0 items-center justify-center rounded-xl; }
   .o { @apply min-h-12 w-full rounded-xl border border-vien bg-white px-3 py-2; }
   .the { @apply rounded-2xl border border-vien bg-white; }

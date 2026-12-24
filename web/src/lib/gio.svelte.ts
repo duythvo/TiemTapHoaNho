@@ -2,6 +2,7 @@ import { goi, laLoiMang, mo, pb, taoKhoa } from './api'
 import { hang } from './hang.svelte'
 import { khoMay } from './kho_may'
 import type { SanPham } from './loc'
+import { suKien } from './su_kien.svelte'
 import { lamTron, thanhTien } from './tien'
 
 export interface Dong { san_pham: string; ten: string; don_vi: string; gia: number; so_luong: number; gia_cu?: number }
@@ -53,6 +54,7 @@ class Gio {
         ...(this.t.nhap ? { don_nhap: { id: this.t.nhap.id, phien: this.t.nhap.phien } } : {})
       })
       await this.lamMoi()
+      suKien.hoaDon++
       hang.tai().catch(() => {})
       return { ...r, khac: r.tong_tien !== tong }
     } catch (e) {

@@ -25,7 +25,7 @@
 </script>
 <div class="relative h-0" aria-hidden="true">{#if hien && mang.coMang}<div class="vach absolute inset-x-0 top-0 z-50 h-1"></div>{/if}</div>
 {#if !mang.coMang}
-  <button onclick={thu} class="flex w-full items-center justify-center gap-2 bg-canh-bao px-3 py-2 text-base font-semibold text-white" role="status">
+  <button onclick={thu} class="flex w-full items-center justify-center gap-2 bg-canh-bao px-3 py-2 text-base font-semibold text-white">
     <WifiOff size={20} class="shrink-0" /><span>Mất mạng, chỉ xem giá{luc ? ` (lúc ${luc})` : ''}</span>
   </button>
 {/if}
