@@ -1,0 +1,11 @@
+{
+  "name": "tiem-tap-hoa",
+  "private": true,
+  "type": "module",
+  "workspaces": ["web", "backend"],
+  "scripts": {
+    "tai-pb": "node scripts/tai-pocketbase.mjs",
+    "test": "npm test -w backend && npm test -w web",
+    "build": "npm run build -w web"
+  }
+}

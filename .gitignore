@@ -1,0 +1,11 @@
+node_modules
+dist
+pb_data
+.pb
+.env
+.codegraph
+*.xlsx
+*.xls
+test-results
+playwright-report
+*.log
