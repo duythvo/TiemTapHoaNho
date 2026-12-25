@@ -3,6 +3,7 @@
   import Download from '@lucide/svelte/icons/download'
   import Pencil from '@lucide/svelte/icons/pencil'
   import Trash2 from '@lucide/svelte/icons/trash-2'
+  import Bang from '../../chung/Bang.svelte'
   import HopThoai from '../../chung/HopThoai.svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
   import { hienCo, layAdmin, lucNao, type HeThong } from '../../lib/admin'
@@ -36,9 +37,9 @@
         {:else}<p>{h.sao_luu.gio === null ? 'Chưa đặt lịch theo giờ' : `Lúc ${h.sao_luu.gio} giờ`}, giữ {h.sao_luu.giu} bản mới nhất. Máy chủ phải đang bật vào giờ đó.</p><button class="nut-phu" disabled={!mang.coMang} onclick={() => { gio = String(h!.sao_luu.gio ?? 2); giu = String(h!.sao_luu.giu); sua = true }}><Pencil size={18} />Sửa lịch</button>{/if}</section>
     </div>
     <p class="rounded-xl bg-canh-bao-nen p-3 text-canh-bao">Các bản này nằm cùng ổ đĩa với dữ liệu, hỏng ổ là mất cả hai. Thỉnh thoảng tải một bản về cất nơi khác, và đừng gửi cho người ngoài vì có đủ dữ liệu của tiệm.</p>
-    <section class="the overflow-hidden"><h2 class="border-b border-vien p-4 text-lg font-bold">Các bản đang có ({h.sao_luu.ds.length})</h2>
-      <ul class="divide-y divide-vien">{#each h.sao_luu.ds as x (x.ten)}<li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 pl-4"><div class="flex-1 basis-48"><p class="so font-semibold">{lucNao(x.luc)}</p><p class="so text-sm break-all text-mo">{x.ten.startsWith('tay-') ? 'Tạo bằng tay' : 'Tự động'} · {hienCo(x.co)}</p></div>
-        <button class="nut-phu min-h-10" disabled={!!dang || !mang.coMang} onclick={() => taiVe(x.ten)}><Download size={18} />{dang === x.ten ? 'Đang tải…' : 'Tải về'}</button><button class="nut-tron text-loi" disabled={!!dang || !mang.coMang} onclick={() => (xoa = x.ten)} aria-label="Xoá bản {lucNao(x.luc)}"><Trash2 size={20} /></button></li>{:else}<li class="p-8 text-center text-mo">Chưa có bản nào</li>{/each}</ul></section>
+    <section class="space-y-3"><h2 class="text-lg font-bold">Các bản đang có</h2>
+      <Bang ten="Các bản sao lưu" cot={[{ ten: 'Tạo lúc' }, { ten: 'Cách tạo' }, { ten: 'Tên file' }, { ten: 'Dung lượng', phai: true }, { ten: 'Thao tác', an: true }]} ds={h.sao_luu.ds} dv="bản" rong="min-w-[48rem]" trong="Chưa có bản nào">
+        {#snippet dong(x)}<tr><td class="so font-semibold whitespace-nowrap">{lucNao(x.luc)}</td><td class="whitespace-nowrap">{x.ten.startsWith('tay-') ? 'Tạo bằng tay' : 'Tự động'}</td><td class="so break-all text-mo">{x.ten}</td><td class="so text-right whitespace-nowrap">{hienCo(x.co)}</td><td class="py-1!"><span class="flex justify-end gap-2"><button class="nut-phu min-h-10 whitespace-nowrap" disabled={!!dang || !mang.coMang} onclick={() => taiVe(x.ten)}><Download size={18} />{dang === x.ten ? 'Đang tải…' : 'Tải về'}</button><button class="nut-tron size-10 text-loi" disabled={!!dang || !mang.coMang} onclick={() => (xoa = x.ten)} aria-label="Xoá bản {lucNao(x.luc)}"><Trash2 size={20} /></button></span></td></tr>{/snippet}</Bang></section>
   </div>
 {/if}
 {#if xoa}<HopThoai tieuDe="Xoá bản sao lưu này?" onDong={() => (xoa = '')}><p class="mb-3 break-all">{xoa}. Xoá rồi không lấy lại được.</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (xoa = '')}>Không</button><button class="nut-loi" disabled={!!dang} onclick={() => chay('xoa', () => goi('admin/sao-luu/xoa', { ten: xoa }), 'Đã xoá bản sao lưu')}>Xoá</button></div></HopThoai>{/if}

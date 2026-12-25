@@ -29,7 +29,7 @@ const VIEC_ADMIN = {
     const lui = (d) => new Date(Date.parse(q['tu']) - d * 86400e3).toISOString().slice(0, 10)
     const t = tk(lui(so), lui(1))
     const O = "FROM hoa_don h WHERE h.trang_thai = 'hoan_tat' AND h.thoi_gian >= {:a} AND h.thoi_gian < {:b}"
-    return Object.assign(tk(q['tu'], q['den']), {
+    return Object.assign(tk(q['tu'], q['den'], 200), {
       truoc: { tu: lui(so), den: lui(1), doanh_thu: t.doanh_thu, so_don: t.so_don, lai: t.lai, chi: t.chi },
       huy: lay("SELECT COUNT(*) AS so, COALESCE(SUM(tong_tien), 0) AS tien FROM hoa_don WHERE trang_thai = 'da_huy' AND thoi_gian >= {:a} AND thoi_gian < {:b}", { so: 0, tien: 0 }, k)[0],
       theo_gio: lay(`SELECT CAST(strftime('%H', h.thoi_gian, '+7 hours') AS INTEGER) AS gio, SUM(h.tong_tien) AS tien, COUNT(*) AS so_don ${O} GROUP BY 1 ORDER BY 1`, { gio: 0, tien: 0, so_don: 0 }, k),
@@ -39,7 +39,7 @@ const VIEC_ADMIN = {
     })
   },
   nhatKy(e, q) {
-    const k = khoang(q['tu'], q['den']), trang = Math.max(1, parseInt(q['trang'], 10) || 1), MOI = 50
+    const k = khoang(q['tu'], q['den']), trang = Math.max(1, parseInt(q['trang'], 10) || 1), MOI = Math.min(100, Math.max(10, parseInt(q['moi'], 10) || 50))
     const loai = String(q['loai'] || '').split(',').filter((x) => /^[a-z_]+$/.test(x)), nguoi = String(q['nguoi'] || '')
     const dk = `FROM (${VIEC}) WHERE luc >= {:a} AND luc < {:b}${loai.length ? ` AND loai IN ('${loai.join("','")}')` : ''}${nguoi ? ' AND nguoi = {:nguoi}' : ''}`
     const ts = Object.assign(nguoi ? { nguoi } : {}, k)
@@ -107,7 +107,7 @@ const VIEC_ADMIN = {
       sao_luu: { ds: dsSaoLuu(), gio: m ? (+m[1] + 7) % 24 : null, giu: s.backups.cronMaxKeep },
       // Lỗi máy chủ trong 7 ngày; 4xx là do người dùng bấm sai nên không tính
       loi: lay(`SELECT created AS luc, COALESCE(json_extract(data, '$.method'), '') || ' ' || COALESCE(json_extract(data, '$.url'), message) AS viec, COALESCE(json_extract(data, '$.error'), message) AS mo_ta, COUNT(*) OVER () AS tong
-        FROM _logs WHERE level >= 8 AND COALESCE(json_extract(data, '$.status'), 0) NOT BETWEEN 400 AND 499 AND created >= {:t} ORDER BY created DESC LIMIT 20`, { luc: '', viec: '', mo_ta: '', tong: 0 }, { t: new Date(Date.now() - 7 * 86400e3).toISOString().replace('T', ' ') }, $app.auxDB())
+        FROM _logs WHERE level >= 8 AND COALESCE(json_extract(data, '$.status'), 0) NOT BETWEEN 400 AND 499 AND created >= {:t} ORDER BY created DESC LIMIT 200`, { luc: '', viec: '', mo_ta: '', tong: 0 }, { t: new Date(Date.now() - 7 * 86400e3).toISOString().replace('T', ' ') }, $app.auxDB())
     }
   },
   taoSaoLuu(e) {

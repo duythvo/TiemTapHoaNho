@@ -7,6 +7,7 @@
   import FileDown from '@lucide/svelte/icons/file-down'
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
+  import Bang from '../../chung/Bang.svelte'
   import ChonNgay from '../../chung/ChonNgay.svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
   import Cot from './Cot.svelte'
@@ -31,8 +32,8 @@
   async function tai() {
     const l = ++luot; loi = ''; dang = true
     try {
-      const nay = homNay(), [a, b, c] = await Promise.all([layAdmin<TKAdmin>('thong-ke', { tu, den }), layAdmin<HeThong>('he-thong'), layAdmin<{ ds: Viec[] }>('nhat-ky', { tu: congNgay(nay, -30), den: nay })])
-      if (l === luot) { tk = a; ht = b; viec = c.ds.slice(0, 8) }
+      const nay = homNay(), [a, b, c] = await Promise.all([layAdmin<TKAdmin>('thong-ke', { tu, den }), layAdmin<HeThong>('he-thong'), layAdmin<{ ds: Viec[] }>('nhat-ky', { tu: congNgay(nay, -30), den: nay, moi: 10 })])
+      if (l === luot) { tk = a; ht = b; viec = c.ds }
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem số liệu' : chuLoi(e) } finally { if (l === luot) dang = false }
   }
   $effect(() => { void [tu, den]; if (hien) untrack(tai) })
@@ -89,10 +90,12 @@
       <section class="the p-4"><h2 class="mb-4 text-lg font-bold">Bán theo giờ</h2><Cot ds={gio} ten="Doanh thu theo giờ" /></section>
       <section class="the p-4"><h2 class="mb-4 text-lg font-bold">Theo nhóm hàng</h2><Thanh ds={nhom} /></section>
       <section class="the p-4"><h2 class="mb-4 text-lg font-bold">Theo người bán</h2><Thanh ds={tk.theo_nguoi.map((x) => ({ id: x.id || '-', ten: x.ten || 'Không rõ', tien: x.tien, phu: `${x.so_don} đơn` }))} /></section>
-      <section class="the p-4 xl:col-span-2"><h2 class="mb-2 text-lg font-bold">Bán chạy</h2><table class="w-full"><thead class="text-left text-sm text-mo"><tr><th class="w-8 py-2 font-medium">#</th><th class="py-2 font-medium">Món</th><th class="py-2 text-right font-medium">Số lượng</th><th class="py-2 text-right font-medium">Tiền</th></tr></thead>
-        <tbody class="so divide-y divide-vien border-t border-vien">{#each tk.ban_chay.slice(0, 10) as b, i (b.id)}<tr><td class="py-2 text-mo">{i + 1}</td><td class="py-2 pr-3 break-words">{b.ten}</td><td class="py-2 text-right">{hienSo(b.so_luong)}</td><td class="py-2 pl-3 text-right font-semibold">{hienTien(b.tien)}</td></tr>{:else}<tr><td colspan="4" class="py-4 text-center text-mo">Chưa bán gì trong khoảng này</td></tr>{/each}</tbody></table></section>
-      <section class="the p-4"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Vừa làm gần đây</h2><button class="min-h-10 px-2 font-semibold text-chinh" onclick={() => di('admin/nhat-ky')}>Xem hết</button></div>
-        <ul class="divide-y divide-vien">{#each viec as v, i (i)}<li class="py-2"><p class="line-clamp-2 break-words"><span class="font-medium">{LOAI[v.loai] ?? v.loai}:</span> {chuViec(v)}</p><p class="so text-sm text-mo">{ten(v.nguoi)} · {lucNao(v.luc)}</p></li>{:else}<li class="py-4 text-center text-mo">Chưa có gì</li>{/each}</ul></section>
+    </div>
+    <div class="grid items-start gap-4 xl:grid-cols-2">
+      <section class="space-y-3"><h2 class="flex min-h-10 items-center text-lg font-bold">Bán chạy</h2><Bang ten="Bán chạy" cot={[{ ten: '#' }, { ten: 'Món' }, { ten: 'Số lượng', phai: true }, { ten: 'Tiền', phai: true }]} ds={tk.ban_chay} phan="gon" dv="món" trong="Chưa bán gì trong khoảng này">
+        {#snippet dong(b, i)}<tr><td class="so w-10 text-mo">{i + 1}</td><td class="break-words">{b.ten}</td><td class="so text-right">{hienSo(b.so_luong)}</td><td class="so text-right font-semibold whitespace-nowrap">{hienTien(b.tien)}</td></tr>{/snippet}</Bang></section>
+      <section class="space-y-3"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Vừa làm gần đây</h2><button class="min-h-10 px-2 font-semibold text-chinh" onclick={() => di('admin/nhat-ky')}>Xem hết</button></div><Bang ten="Vừa làm gần đây" cot={[{ ten: 'Lúc' }, { ten: 'Ai' }, { ten: 'Việc' }]} ds={viec} phan={false}>
+        {#snippet dong(v)}<tr class="align-top"><td class="so text-mo sm:whitespace-nowrap">{lucNao(v.luc)}</td><td class="font-medium">{ten(v.nguoi)}</td><td class="break-words"><span class="text-mo">{LOAI[v.loai] ?? v.loai}:</span> {chuViec(v)}</td></tr>{/snippet}</Bang></section>
     </div>
   {/if}
 </div>

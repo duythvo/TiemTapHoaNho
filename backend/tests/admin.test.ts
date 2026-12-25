@@ -36,6 +36,8 @@ test('nhật ký ghi đúng ai làm gì, một việc một dòng', async () => 
   expect(co('hang', 'Sửa Mì nhật ký')).toMatchObject([{ nguoi: ba, mo_ta: 'Sửa Mì nhật ký: giá bán 5.000đ → 6.000đ, chỗ để trống → Kệ 1' }])
   expect(co('nhap', 'Mì nhật ký')).toMatchObject([{ so: 4 }]); expect(co('ban', hd.ma)).toMatchObject([{ so: 7000, nguoi: ba }]); expect(co('huy', hd.ma)).toHaveLength(1)
   expect((await nhatKy('&loai=huy')).tong).toBe(1); expect((await nhatKy(`&nguoi=${ba}`)).ds.every((x: any) => x.nguoi === ba)).toBe(true)
+  for (let i = 0; i < 12; i++) await m.themHang()
+  const [t1, t2] = [await nhatKy('&moi=10'), await nhatKy('&moi=10&trang=2')], ca = (await nhatKy('&moi=100')).ds; expect(t1.ds).toHaveLength(10); expect([...t1.ds, ...t2.ds]).toEqual(ca.slice(0, 20)); expect(t1.tong).toBe(ca.length); expect((await nhatKy('&moi=9999')).moi_trang).toBe(100)
   await m.me('PATCH', `/api/collections/san_pham/records/${id}`, { gia_ban: 1, gia_nhap: 5 }); expect((await nhatKy()).ds[0].mo_ta).not.toContain('→ 1đ') // sửa hỏng thì không ghi
 })
 test('thống kê admin: so kỳ trước, theo giờ, theo người, đơn huỷ', async () => {

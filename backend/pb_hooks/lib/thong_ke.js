@@ -1,5 +1,5 @@
 // Doanh thu theo ngày giờ Việt Nam, không tính đơn đã huỷ.
-module.exports = (tu, den) => {
+module.exports = (tu, den, soMon = 20) => {
   const { khoang: lap, lay, moc } = require(`${__hooks}/lib/sql.js`)
   const khoang = lap(tu, den)
   const dau = "FROM hoa_don h WHERE h.trang_thai = 'hoan_tat' AND h.thoi_gian >= {:a} AND h.thoi_gian < {:b}"
@@ -13,7 +13,7 @@ module.exports = (tu, den) => {
   const banChay = lay(`SELECT c.san_pham AS id, MAX(c.ten) AS ten, SUM(c.so_luong) AS so_luong, SUM(c.thanh_tien) AS tien
     FROM hoa_don h JOIN hoa_don_chi_tiet c ON c.hoa_don = h.id
     WHERE h.trang_thai = 'hoan_tat' AND h.thoi_gian >= {:a} AND h.thoi_gian < {:b}
-    GROUP BY c.san_pham ORDER BY tien DESC LIMIT 20`, { id: '', ten: '', so_luong: -0, tien: 0 }, khoang)
+    GROUP BY c.san_pham ORDER BY tien DESC LIMIT ${soMon}`, { id: '', ten: '', so_luong: -0, tien: 0 }, khoang)
   const [don] = lay(`SELECT COALESCE(SUM(h.giam_gia), 0) AS giam, COALESCE(SUM(CASE WHEN h.thanh_toan = 'chuyen_khoan' THEN h.tong_tien END), 0) AS ck ${dau}`, { giam: 0, ck: 0 }, khoang)
   // Món chưa ghi giá nhập thì không tính lãi được, báo riêng chứ không coi là lãi hết
   const [von] = lay(`SELECT COALESCE(CAST(ROUND(SUM(CASE WHEN c.gia_von > 0 THEN c.thanh_tien - c.gia_von * c.so_luong END)) AS INTEGER), 0) AS lai,

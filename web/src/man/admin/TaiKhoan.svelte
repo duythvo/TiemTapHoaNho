@@ -4,10 +4,13 @@
   import LockOpen from '@lucide/svelte/icons/lock-open'
   import Pencil from '@lucide/svelte/icons/pencil'
   import UserPlus from '@lucide/svelte/icons/user-plus'
+  import Bang from '../../chung/Bang.svelte'
   import HopThoai from '../../chung/HopThoai.svelte'
   import { lucNao, type TaiKhoan } from '../../lib/admin'
   import { chuLoi, dangNhap, giuDangNhap, goi } from '../../lib/api'
+  import { hienNgay, ngayVN } from '../../lib/han'
   import { mang, phien } from '../../lib/mang.svelte'
+  import { hienSo } from '../../lib/tien'
   import { toast } from '../../lib/toast'
   let { ds, taiLai }: { ds: TaiKhoan[]; taiLai: () => Promise<void> } = $props()
   let mo = $state<{ cu?: TaiKhoan } | null>(null), hoi = $state<{ x: TaiKhoan; viec: 'khoa' | 'ra' } | null>(null), gui = $state(false), loi = $state('')
@@ -29,14 +32,9 @@
 </script>
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3"><p class="text-mo">Ai cũng bán và sửa hàng được. Chỉ admin vào được trang quản trị này.</p><button class="nut-chinh" disabled={!mang.coMang} onclick={() => moForm()}><UserPlus size={20} />Thêm tài khoản</button></div>
-  <div class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{#each ds as x (x.id)}<section class="the p-4" aria-label={x.name}>
-    <div class="flex items-start gap-3"><span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-chinh-nhat text-lg font-bold text-chinh-dam">{x.name.slice(0, 1).toUpperCase()}</span>
-      <div class="flex-1"><p class="text-lg font-bold break-words">{x.name}{#if minh(x)}<span class="text-base font-normal text-mo">{' (bạn)'}</span>{/if}</p><p class="break-all text-mo">{x.username}</p></div>
-      {#if x.da_khoa}<span class="shrink-0 rounded-full bg-loi-nen px-2.5 py-0.5 text-sm font-medium text-loi">Đang khoá</span>{:else if x.la_admin}<span class="shrink-0 rounded-full bg-chinh-nhat px-2.5 py-0.5 text-sm font-medium text-chinh-dam">Admin</span>{/if}</div>
-    <p class="so my-3 text-mo">{x.gan_nhat ? `Dùng gần nhất ${lucNao(x.gan_nhat)}` : 'Chưa làm gì'}</p>
-    <div class="grid grid-cols-2 gap-2"><button class="nut-phu" disabled={!mang.coMang} onclick={() => moForm(x)}><Pencil size={18} />Sửa</button>
-      {#if !minh(x)}{#if x.da_khoa}<button class="nut-phu" disabled={gui || !mang.coMang} onclick={() => chay(() => goi('admin/tai-khoan/' + x.id, { da_khoa: false }), `Đã mở khoá ${x.username}`)}><LockOpen size={18} />Mở khoá</button>{:else}<button class="nut-loi" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'khoa' })}><Lock size={18} />Khoá</button>{/if}
-        {#if !x.da_khoa}<button class="nut col-span-2 min-h-10 text-mo" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'ra' })}><LogOut size={18} />Đăng xuất mọi máy</button>{/if}{/if}</div></section>{/each}</div>
+  <Bang ten="Tài khoản" cot={[{ ten: 'Tên' }, { ten: 'Tên đăng nhập' }, { ten: 'Quyền' }, { ten: 'Trạng thái' }, { ten: 'Dùng gần nhất' }, { ten: 'Việc đã làm', phai: true }, { ten: 'Ngày tạo' }, { ten: 'Thao tác', an: true }]} {ds} dv="tài khoản" rong="min-w-[70rem]">
+    {#snippet dong(x)}<tr><td class="font-semibold break-words">{x.name}{#if minh(x)}<span class="font-normal text-mo">{' (bạn)'}</span>{/if}</td><td class="break-all">{x.username}</td><td class="whitespace-nowrap">{x.la_admin ? 'Admin' : 'Nhân viên'}</td><td><span class="rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap {x.da_khoa ? 'bg-loi-nen text-loi' : 'bg-chinh-nhat text-chinh-dam'}">{x.da_khoa ? 'Đang khoá' : 'Đang dùng'}</span></td><td class="so whitespace-nowrap">{x.gan_nhat ? lucNao(x.gan_nhat) : 'Chưa làm gì'}</td><td class="so text-right">{hienSo(x.so_viec)}</td><td class="so whitespace-nowrap">{hienNgay(ngayVN(x.created))}</td>
+      <td class="py-1!"><span class="flex justify-end gap-2">{#if !minh(x)}{#if x.da_khoa}<button class="nut-phu min-h-10 whitespace-nowrap" disabled={gui || !mang.coMang} onclick={() => chay(() => goi('admin/tai-khoan/' + x.id, { da_khoa: false }), `Đã mở khoá ${x.username}`)}><LockOpen size={18} />Mở khoá</button>{:else}<button class="nut min-h-10 whitespace-nowrap text-mo" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'ra' })}><LogOut size={18} />Đăng xuất mọi máy</button><button class="nut-loi min-h-10 whitespace-nowrap" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'khoa' })}><Lock size={18} />Khoá</button>{/if}{/if}<button class="nut-phu min-h-10 whitespace-nowrap" disabled={!mang.coMang} onclick={() => moForm(x)}><Pencil size={18} />Sửa</button></span></td></tr>{/snippet}</Bang>
 </div>
 {#if mo}<HopThoai tieuDe={mo.cu ? `Sửa tài khoản ${mo.cu.username}` : 'Thêm tài khoản'} giu={coDoi} onDong={() => (mo = null)}>
   <form class="space-y-3" onsubmit={(e) => { e.preventDefault(); luu() }}>

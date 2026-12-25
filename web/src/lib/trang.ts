@@ -23,3 +23,7 @@ export function dayTrang(trang: number, tong: number): number[] {
   }
   return kq
 }
+/** Số dòng mỗi trang của mọi bảng, nhớ theo máy. */
+export const CO_DONG = [10, 20, 50, 100]
+export const coDong = () => { try { const n = Number(localStorage.getItem('so-dong')); return CO_DONG.includes(n) ? n : 20 } catch { return 20 } }
+export const nhoCoDong = (n: number) => { try { localStorage.setItem('so-dong', String(n)) } catch { /* không nhớ cũng không sao */ } }

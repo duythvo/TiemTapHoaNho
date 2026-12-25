@@ -1,6 +1,7 @@
 <script lang="ts">
   import Download from '@lucide/svelte/icons/download'
   import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet'
+  import Bang from '../../chung/Bang.svelte'
   import { chuLoi, goi, laLoiMang, taoKhoa } from '../../lib/api'
   import { docExcel, fileMau, type KetQuaDoc } from '../../lib/excel'
   import { hienNgay } from '../../lib/han'
@@ -9,11 +10,11 @@
   import { taiFile } from '../../lib/tai_file'
   import { hienSo, hienTien } from '../../lib/tien'
   import { toast } from '../../lib/toast'
-  let kq = $state.raw<KetQuaDoc | null>(null), ten = $state(''), khoa = '', gui = $state(false), cho = $state(false), xem = $state(50)
+  let kq = $state.raw<KetQuaDoc | null>(null), ten = $state(''), khoa = '', gui = $state(false), cho = $state(false)
   async function chon(e: Event & { currentTarget: HTMLInputElement }) {
     const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''
     if (!f) return
-    try { await hang.tai().catch(() => {}); kq = docExcel(await f.arrayBuffer(), hang.ds); ten = f.name; khoa = taoKhoa(); cho = false; xem = 50 } catch (x: any) { kq = null; toast.loi(x?.message || 'Không đọc được file này') }
+    try { await hang.tai().catch(() => {}); kq = docExcel(await f.arrayBuffer(), hang.ds); ten = f.name; khoa = taoKhoa(); cho = false } catch (x: any) { kq = null; toast.loi(x?.message || 'Không đọc được file này') }
   }
   async function luu() {
     gui = true
@@ -31,9 +32,10 @@
   {#if kq}
     <div class="flex flex-wrap items-center gap-3"><p class="flex-1 basis-60 break-words"><b>{ten}</b>: {kq.dong.filter((d) => !d.capNhat).length} món mới, {kq.dong.filter((d) => d.capNhat).length} món cập nhật{#if kq.loi.length}, <b class="text-loi">{kq.loi.length} dòng lỗi sẽ bỏ qua</b>{/if}</p>
       <button class="nut-chinh" disabled={gui || !kq.dong.length || !mang.coMang} onclick={luu}>{gui ? 'Đang lưu…' : cho ? 'Lưu lại lần nữa' : `Lưu ${kq.dong.length} món`}</button></div>
-    {#if kq.loi.length}<div class="rounded-2xl border border-loi bg-loi-nen p-4 text-loi"><h2 class="mb-2 font-bold">Dòng lỗi</h2><ul class="space-y-1">{#each kq.loi.slice(0, 100) as l (l.dong)}<li class="break-words">Dòng {l.dong} · {l.ten}: {l.lyDo}</li>{/each}</ul></div>{/if}
-    <div class="the overflow-x-auto"><table class="w-full min-w-[46rem] text-left text-base"><thead class="border-b border-vien bg-stone-50 text-mo"><tr>{#each ['Dòng', 'Tên hàng', 'Mã vạch', 'Giá bán', 'Số lượng', 'Hạn dùng', 'Ghi chú'] as t (t)}<th class="p-3 font-semibold">{t}</th>{/each}</tr></thead>
-      <tbody class="divide-y divide-vien">{#each kq.dong.slice(0, xem) as d (d.dong)}<tr><td class="p-3 text-mo">{d.dong}</td><td class="p-3 font-semibold break-words">{d.ten}</td><td class="so p-3">{d.barcode}</td><td class="so p-3">{hienTien(d.gia_ban)}</td><td class="so p-3">{d.so_luong == null ? '' : '+' + hienSo(d.so_luong)} {d.don_vi}</td><td class="so p-3">{hienNgay(d.han_dung)}</td><td class="p-3 {d.canhBao ? 'text-canh-bao' : 'text-mo'}">{d.canhBao || (d.capNhat ? 'Cập nhật' : 'Mới')}</td></tr>{/each}</tbody></table></div>
-    {#if xem < kq.dong.length}<button class="nut-phu w-full" onclick={() => (xem += 200)}>Xem thêm</button>{/if}
+    {#key kq}
+      {#if kq.loi.length}<h2 class="font-bold text-loi">Dòng lỗi</h2><Bang ten="Dòng lỗi" cot={[{ ten: 'Dòng' }, { ten: 'Tên hàng' }, { ten: 'Lỗi' }]} ds={kq.loi} dv="dòng lỗi">{#snippet dong(l)}<tr><td class="so text-mo">{l.dong}</td><td class="font-semibold break-words">{l.ten}</td><td class="break-words text-loi">{l.lyDo}</td></tr>{/snippet}</Bang><h2 class="font-bold">Các món sẽ lưu</h2>{/if}
+      <Bang ten="Các món sẽ lưu" cot={['Dòng', 'Tên hàng', 'Mã vạch', 'Giá bán', 'Số lượng', 'Hạn dùng', 'Ghi chú'].map((ten) => ({ ten }))} ds={kq.dong} dv="món" rong="min-w-[46rem]" trong="Không có món nào lưu được">
+        {#snippet dong(d)}<tr><td class="so text-mo">{d.dong}</td><td class="font-semibold break-words">{d.ten}</td><td class="so">{d.barcode}</td><td class="so">{hienTien(d.gia_ban)}</td><td class="so">{d.so_luong == null ? '' : '+' + hienSo(d.so_luong)} {d.don_vi}</td><td class="so">{hienNgay(d.han_dung)}</td><td class={d.canhBao ? 'text-canh-bao' : 'text-mo'}>{d.canhBao || (d.capNhat ? 'Cập nhật' : 'Mới')}</td></tr>{/snippet}</Bang>
+    {/key}
   {/if}
 </div>

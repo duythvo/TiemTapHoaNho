@@ -31,6 +31,12 @@
   .o { @apply min-h-12 w-full rounded-xl border border-vien bg-white px-3 py-2; }
   select.o { appearance: none; padding-right: 2.2rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7rem center / 1.2rem; }
   .the { @apply rounded-2xl border border-vien bg-white; }
+  .bang { @apply w-full text-left text-base; }
+  .bang thead { @apply border-b border-vien bg-stone-50 text-mo; }
+  .bang th { @apply p-3 font-semibold whitespace-nowrap; }
+  .bang td { @apply p-3; }
+  .bang tbody tr:not(:first-child) { @apply border-t border-vien; }
+  .bang tbody tr:hover { @apply bg-chinh-nhat/40; }
   .nhan { @apply mb-1 block text-base font-medium text-mo; }
   .so { font-variant-numeric: tabular-nums; }
   .mt { @apply flex min-h-11 shrink-0 items-center border-b-[3px] border-transparent px-3 text-base font-medium whitespace-nowrap text-mo; }

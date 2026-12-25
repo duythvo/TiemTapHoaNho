@@ -1,6 +1,7 @@
 <script lang="ts">
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import type { RecordModel } from 'pocketbase'
+  import Bang from '../chung/Bang.svelte'
   import CuonThem from '../chung/CuonThem.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
   import HopThoai from '../chung/HopThoai.svelte'
@@ -13,11 +14,14 @@
   import { demNhap } from '../lib/nhap.svelte'
   import { hienSo, hienTien, thanhTien } from '../lib/tien'
   import { toast } from '../lib/toast'
+  import { coDong } from '../lib/trang'
+  // bang: bảng có số trang ở trang quản trị
   // nhung: nằm trong tab Đơn hàng, ô tìm ở ngoài truyền vào
-  let { nhung = false, hien = true, chu = '' }: { nhung?: boolean; hien?: boolean; chu?: string } = $props()
+  let { bang = false, nhung = false, hien = true, chu = '' }: { bang?: boolean; nhung?: boolean; hien?: boolean; chu?: string } = $props()
   const MOI = 30
   let ds = $state.raw<RecordModel[] | null>(null), conNua = $state(false), dang = $state(false), loi = $state(''), gui = $state(false), luot = 0
   let giu = $state<RecordModel | null>(null), xoa = $state<RecordModel | null>(null), doDang = $state<{ r: RecordModel; veLuoi: boolean } | null>(null)
+  let trang = $state(1), moi = $state(coDong()), tongSo = $state(0)
   let veLuoi = false, chuCu = ''
   async function tai(lai = true) {
     if (dang && !lai) return
@@ -29,13 +33,14 @@
     if (chu.trim()) d.push(pb.filter('(ten_goi ~ {:m} || dong ~ {:m})', { m: chu.trim() }))
     if (c) d.push(pb.filter('(updated < {:t} || (updated = {:t} && id < {:i}))', { t: c.updated, i: c.id }))
     try {
-      const r = await pb.collection('don_nhap').getList(1, so, { skipTotal: true, sort: '-updated,-id', filter: d.join(' && '), expand: 'nguoi_tao,nguoi_giu', ...mo })
+      const r = await pb.collection('don_nhap').getList(bang ? trang : 1, bang ? moi : so, { skipTotal: !bang, sort: '-updated,-id', filter: d.join(' && '), expand: 'nguoi_tao,nguoi_giu', ...mo })
       if (l !== luot) return
-      ds = lai ? r.items : [...(ds ?? []), ...r.items]; conNua = r.items.length === so
+      ds = lai ? r.items : [...(ds ?? []), ...r.items]; conNua = r.items.length === so; tongSo = r.totalItems
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem đơn nháp' : chuLoi(e) } finally { if (l === luot) dang = false }
     if (lai) demNhap()
   }
-  $effect(() => { if (!hien) return; const h = setTimeout(() => tai(), chu ? 300 : 0); return () => clearTimeout(h) })
+  $effect.pre(() => { void chu; trang = 1 })
+  $effect(() => { void [trang, moi]; if (!hien) return; const h = setTimeout(() => tai(), chu ? 300 : 0); return () => clearTimeout(h) })
   // Máy khác vừa lưu nháp hoặc vừa bán: mở lại app là thấy ngay
   $effect(() => { const lai = () => { if (hien && !document.hidden) tai() }; document.addEventListener('visibilitychange', lai); return () => document.removeEventListener('visibilitychange', lai) })
   const tong = (r: RecordModel) => { const t = (r.dong as Dong[]).reduce((t, d) => t + thanhTien(d.gia, d.so_luong), 0); return t - Math.min(t, r.them?.giam_gia ?? 0) }
@@ -61,7 +66,13 @@
     try { await goi(`don-nhap/${xoa!.id}/xoa`, { phien: xoa!.phien }); xoa = null; toast.thanhCong('Đã xoá đơn nháp') } catch (e) { toast.loi(chuLoi(e)) } finally { gui = false; xoa = null; tai() }
   }
 </script>
-<div class="flex h-full flex-col">
+{#if bang}
+  {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={() => tai()}>Thử lại</button></div>
+  {:else if !ds}<Skeleton dong={4} />
+  {:else}<Bang ten="Đơn nháp" cot={[{ ten: 'Tên gọi' }, { ten: 'Món' }, { ten: 'Người lưu' }, { ten: 'Lúc' }, { ten: 'Trạng thái' }, { ten: 'Tiền', phai: true }, { ten: 'Thao tác', an: true }]} {ds} tong={tongSo} bind:trang bind:moi {dang} dv="đơn" rong="min-w-[64rem]" trong={chu ? 'Không có đơn nháp nào khớp' : 'Chưa có đơn nháp nào'}>
+    {#snippet dong(r)}<tr><td class="font-semibold break-words">{r.ten_goi || r.them?.ten_khach || 'Không tên'}</td><td class="w-1/3"><span class="line-clamp-2 break-words text-mo">{(r.dong as Dong[]).map((d) => (d.so_luong === 1 ? '' : hienSo(d.so_luong) + ' ') + d.ten).join(', ')}</span></td><td>{r.expand?.nguoi_tao?.name ?? ''}</td><td class="so whitespace-nowrap">{hienGio(r.updated)} {hienNgay(ngayVN(r.updated))}{#if cho(r) >= 3}<span class="block text-sm text-canh-bao">Để {cho(r)} ngày rồi</span>{/if}</td>
+      <td class="whitespace-nowrap {r.nguoi_giu ? 'text-sky-800' : 'text-mo'}">{r.nguoi_giu ? `${r.expand?.nguoi_giu?.name ?? 'Máy khác'} đang mở` : 'Đang chờ'}</td><td class="so text-right font-semibold whitespace-nowrap">{hienTien(tong(r))}</td><td class="py-1!"><span class="flex justify-end gap-2"><button class="nut-phu min-h-10" disabled={gui} onclick={() => moDon(r)}>Mở</button><button class="nut-tron size-10 text-loi" disabled={gui} onclick={() => (xoa = r)} aria-label="Xoá nháp {r.ten_goi}"><Trash2 size={20} /></button></span></td></tr>{/snippet}</Bang>{/if}
+{:else}<div class="flex h-full flex-col">
   {#if !nhung}<DauTrang tieuDe="Đơn nháp" ve="ban" />{/if}
   <KeoTaiLai class="flex-1 p-2 {nhung ? 'pb-20' : ''}" onTaiLai={() => tai()}>
     {#if loi && !ds}<div class="p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={() => tai()}>Thử lại</button></div>
@@ -86,7 +97,7 @@
       <CuonThem conNua={conNua && ds.length > 0} {loi} dangTai={dang} taiThem={() => tai(false)} />
     {/if}
   </KeoTaiLai>
-</div>
+</div>{/if}
 {#if giu}
   <HopThoai tieuDe="{giu.expand?.nguoi_giu?.name ?? 'Máy khác'} đang mở đơn này" onDong={() => (giu = null)}>
     <p class="mb-3">Vẫn lấy thì máy kia không bán đơn này được nữa.</p>

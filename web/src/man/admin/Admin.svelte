@@ -18,11 +18,11 @@
   import { chuLoi, dangXuat } from '../../lib/api'
   import { di, thay } from '../../lib/duong.svelte'
   import { phien } from '../../lib/mang.svelte'
-  import HoaDon from '../HoaDon.svelte'
   import DanhSachHang from '../quan_ly/DanhSachHang.svelte'
   import NhomHang from '../quan_ly/NhomHang.svelte'
   import ThuChi from '../quan_ly/ThuChi.svelte'
   import BangDieuKhien from './BangDieuKhien.svelte'
+  import DonHang from './DonHang.svelte'
   import HeThong from './HeThong.svelte'
   import NhatKy from './NhatKy.svelte'
   import SaoLuu from './SaoLuu.svelte'
@@ -50,19 +50,17 @@
       <button class="flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium whitespace-nowrap text-chinh hover:bg-stone-100" onclick={() => di('ban')}><Store size={20} class="shrink-0" />Vào app bán hàng</button>
       <button class="flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium whitespace-nowrap text-mo hover:bg-stone-100" onclick={() => (hoi = true)}><LogOut size={20} class="shrink-0" />Đăng xuất</button></div>
   </nav>
-  {#if dang.id === 'don'}<div class="min-h-0 flex-1"><HoaDon {hien} /></div>
-  {:else}
     <div class="cuon min-h-0 flex-1"><div class="mx-auto max-w-[100rem] p-3 lg:p-6"><h1 class="mb-4 text-2xl font-bold">{dang.ten}</h1>
       {#if dang.id === ''}<BangDieuKhien {hien} {ten} />
+      {:else if dang.id === 'don'}<DonHang {hien} {tk} />
       {:else if dang.id === 'hang'}<DanhSachHang />
-      {:else if dang.id === 'nhom'}<NhomHang />
-      {:else if dang.id === 'thu-chi'}<ThuChi />
+      {:else if dang.id === 'nhom'}<NhomHang bang />
+      {:else if dang.id === 'thu-chi'}<ThuChi bang />
       {:else if dang.id === 'nhat-ky'}<NhatKy {tk} {ten} />
       {:else if dang.id === 'sao-luu'}<SaoLuu />
       {:else if dang.id === 'he-thong'}<HeThong />
       {:else if loiTk}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loiTk}</p><button class="nut-phu" onclick={taiTk}>Thử lại</button></div>
       {:else}<TaiKhoan ds={tk} taiLai={taiTk} />{/if}
     </div></div>
-  {/if}
 </div>
 {#if hoi}<HopThoai tieuDe="Đăng xuất?" onDong={() => (hoi = false)}><p class="mb-3">Đang dùng tài khoản {phien.nguoi?.name}. Lần sau phải gõ lại tên và mật khẩu.</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoi = false)}>Không</button><button class="nut-loi" onclick={() => { dangXuat(); thay('ban') }}>Đăng xuất</button></div></HopThoai>{/if}
