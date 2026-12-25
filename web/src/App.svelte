@@ -24,8 +24,10 @@
 
   const { needRefresh, updateServiceWorker } = useRegisterSW()
   const tab = $derived(['ban', 'hang', 'hoa-don', 'quan-ly'].includes(duong.phan[0]) ? duong.phan[0] : 'ban')
-const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, null, { id: 'hoa-don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'quan-ly', ten: 'Quản lý', Icon: ChartColumn }]
-  const phu = $derived(duong.phan.length > 1 && tab !== 'quan-ly')
+  const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, null, { id: 'hoa-don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'quan-ly', ten: 'Quản lý', Icon: ChartColumn }]
+  const phu = $derived(duong.phan.length > 1)
+  // Trang đã đi qua vẫn nằm bên dưới; màn quét thì gỡ ra để tắt camera
+  const lop = $derived(duong.ngan.filter((t) => t.phan.length > 1).slice(-6).filter((t) => t === duong.tren || !t.phan[1].startsWith('quet')))
   let daMo = $state<Record<string, boolean>>({})
   $effect(() => { const t = tab; untrack(() => (daMo[t] = true)) }) // tab đã mở thì giữ nguyên bộ lọc và vị trí cuộn
 
@@ -50,20 +52,20 @@ const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang',
   {#if !phien.nguoi}
     <DangNhap />
   {:else if xong}
-    <main class="relative min-h-0 flex-1">
+    <!-- Trang mở chồng phủ lên cả thanh dưới. Thanh dưới luôn chiếm chỗ, nếu không danh sách đang lướt sẽ bị xê dịch -->
+    <main class="relative flex min-h-0 flex-1 flex-col">
+      <div class="relative min-h-0 flex-1">
       {#each [['ban', BanHang], ['hang', HangHoa], ['hoa-don', HoaDon]] as const as [id, Man] (id)}
         {#if daMo[id] || tab === id}
           <div class="absolute inset-0 {tab === id && duong.phan.length < 2 ? '' : 'invisible'}" inert={tab !== id || duong.phan.length > 1}><Man hien={tab === id && duong.phan.length < 2} /></div>
         {/if}
       {/each}
-      {#if tab === 'quan-ly'}
-        {#await import('./man/quan_ly/QuanLy.svelte') then m}<div class="absolute inset-0"><m.default /></div>
-        {:catch}<p class="p-6 text-center">Cần có mạng để mở trang Quản lý.</p>{/await}
+      {#if daMo['quan-ly'] || tab === 'quan-ly'}
+        {const hien = $derived(tab === 'quan-ly' && !phu)}
+        <div class="absolute inset-0 {hien ? '' : 'invisible'}" inert={!hien}>{#await import('./man/quan_ly/QuanLy.svelte') then m}<m.default />{:catch}<p class="p-6 text-center">Cần có mạng để mở trang Quản lý.</p>{/await}</div>
       {/if}
-      {#if phu}<div class="absolute inset-0 z-10 bg-nen"><LopPhu /></div>{/if}
-    </main>
-    {#if !phu}
-      <nav class="relative z-10 grid shrink-0 grid-cols-5 border-t border-vien bg-white pb-[env(safe-area-inset-bottom)]" aria-label="Các mục chính">
+      </div>
+      <nav inert={phu} class="relative z-10 grid shrink-0 grid-cols-5 border-t border-vien bg-white pb-[env(safe-area-inset-bottom)]" aria-label="Các mục chính">
         {#each TAB as t (t?.id)}
           {#if t}
             <button onclick={() => thay(t.id)} aria-current={tab === t.id ? 'page' : undefined}
@@ -80,7 +82,11 @@ const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang',
           {/if}
         {/each}
       </nav>
-    {/if}
+      {#each lop as t (t.id)}
+        {const hien = $derived(t === duong.tren)}
+        <div class="absolute inset-0 z-20 bg-nen {hien ? '' : 'invisible'}" inert={!hien}><LopPhu trang={t} {hien} /></div>
+      {/each}
+    </main>
   {/if}
 </div>
 {#if qr.mo}<MaQR />{/if}

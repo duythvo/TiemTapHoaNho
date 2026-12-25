@@ -1,8 +1,8 @@
 import { test as goc, expect, type Page } from '@playwright/test'
-import { join } from 'node:path'
+import { resolve } from 'node:path'
 import { khoiDong, type MayChu } from '../../backend/tests/may_chu'
 export const test = goc.extend<object, { mc: MayChu }>({
-  mc: [async ({}, dung) => { const m = await khoiDong(join(import.meta.dirname, '../dist')); await dung(m); await m.dung() }, { scope: 'worker', timeout: 60000 }]
+  mc: [async ({}, dung) => { const m = await khoiDong(resolve(import.meta.dirname, process.env.DIST ?? '../dist')); await dung(m); await m.dung() }, { scope: 'worker', timeout: 60000 }]
 })
 export { expect }
 export async function vao(p: Page, mc: MayChu, ten: 'me' | 'ba' = 'me') {

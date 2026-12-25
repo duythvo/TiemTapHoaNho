@@ -6,6 +6,7 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import ShoppingCart from '@lucide/svelte/icons/shopping-cart'
+  import ChonNgay from '../../chung/ChonNgay.svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
   import PhieuThuChi from './PhieuThuChi.svelte'
   import { chuLoi, laLoiMang, mo, pb } from '../../lib/api'
@@ -15,8 +16,10 @@
   import { hienTien } from '../../lib/tien'
   let thang = $state(homNay().slice(0, 7)), loc = $state<'' | 'thu' | 'chi'>(''), tk = $state.raw<TK | null>(null), ds = $state.raw<RecordModel[]>([]), loi = $state(''), luot = 0
   let mo_ = $state<{ loai: 'thu' | 'chi'; cu?: RecordModel } | null>(null)
-  const tu = $derived(thang + '-01'), den = $derived(congNgay(congNgay(tu, 31).slice(0, 8) + '01', -1))
-  const doi = (n: number) => (thang = congNgay(tu, n < 0 ? -1 : 31).slice(0, 7))
+  let theoNgay = $state(false), tuNgay = $state(homNay().slice(0, 8) + '01'), denNgay = $state(homNay())
+  const dauThang = $derived(thang + '-01')
+  const tu = $derived(theoNgay ? tuNgay : dauThang), den = $derived(theoNgay ? denNgay : congNgay(congNgay(dauThang, 31).slice(0, 8) + '01', -1))
+  const doi = (n: number) => (thang = congNgay(dauThang, n < 0 ? -1 : 31).slice(0, 7))
   async function tai() {
     const l = ++luot; loi = ''
     try {
@@ -24,7 +27,7 @@
       if (l === luot) { tk = a; ds = b }
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem thu chi' : chuLoi(e) }
   }
-  $effect(() => { void thang; untrack(() => { tk = null; tai() }) })
+  $effect(() => { void [tu, den]; untrack(() => { tk = null; tai() }) })
   // Tiền bán mỗi ngày là một dòng thu, tự lấy từ đơn hàng
   const nhom = $derived.by(() => {
     const m = new Map<string, { ban: number; don: number; ds: RecordModel[] }>()
@@ -36,7 +39,9 @@
   const thu = $derived(tk ? tk.doanh_thu + tk.thu_khac : 0), con = $derived(thu - (tk?.chi ?? 0))
 </script>
 <div class="mx-auto max-w-xl space-y-3">
-  <div class="flex items-center justify-between"><button class="nut-tron" onclick={() => doi(-1)} aria-label="Tháng trước"><ChevronLeft /></button><h2 class="text-lg font-bold">Tháng {thang.slice(5)}/{thang.slice(0, 4)}</h2><button class="nut-tron" disabled={thang >= homNay().slice(0, 7)} onclick={() => doi(1)} aria-label="Tháng sau"><ChevronRight /></button></div>
+  <div class="flex justify-center gap-2"><button class="chip" aria-pressed={!theoNgay} onclick={() => (theoNgay = false)}>Theo tháng</button><button class="chip" aria-pressed={theoNgay} onclick={() => (theoNgay = true)}>Chọn ngày</button></div>
+  {#if theoNgay}<ChonNgay bind:tu={tuNgay} bind:den={denNgay} />{:else}
+  <div class="flex items-center justify-between"><button class="nut-tron" onclick={() => doi(-1)} aria-label="Tháng trước"><ChevronLeft /></button><h2 class="text-lg font-bold">Tháng {thang.slice(5)}/{thang.slice(0, 4)}</h2><button class="nut-tron" disabled={thang >= homNay().slice(0, 7)} onclick={() => doi(1)} aria-label="Tháng sau"><ChevronRight /></button></div>{/if}
   {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
   {:else if !tk}<Skeleton dong={4} />
   {:else}
@@ -50,7 +55,7 @@
         {#if g.don}<div class="flex items-center gap-3 p-3"><span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chinh-nhat text-chinh"><ShoppingCart size={18} /></span><span class="flex-1">Tiền bán hàng<span class="block text-sm text-mo">{g.don} đơn</span></span><span class="so shrink-0 font-bold text-chinh">+{hienTien(g.ban)}</span></div>{/if}
         {#each g.ds as x (x.id)}<button class="flex w-full items-center gap-3 p-3 text-left" onclick={() => (mo_ = { loai: x.loai, cu: x })}><span class="flex size-9 shrink-0 items-center justify-center rounded-lg {x.loai === 'thu' ? 'bg-chinh-nhat text-chinh' : 'bg-loi-nen text-loi'}">{#if x.loai === 'thu'}<ArrowDownLeft size={18} />{:else}<ArrowUpRight size={18} />{/if}</span><span class="flex-1 break-words">{x.nhom || 'Khác'}<span class="block text-sm text-mo">{[x.ghi_chu, x.expand?.nguoi_tao?.name].filter(Boolean).join(' · ')}</span></span><span class="so shrink-0 font-bold {x.loai === 'thu' ? 'text-chinh' : 'text-loi'}">{x.loai === 'thu' ? '+' : '-'}{hienTien(x.so_tien)}</span></button>{/each}
       </div>
-    {:else}<p class="p-8 text-center text-mo">Tháng này chưa có khoản nào</p>{/each}
+    {:else}<p class="p-8 text-center text-mo">Khoảng này chưa có khoản nào</p>{/each}
   {/if}
 </div>
 {#if mo_}<PhieuThuChi {...mo_} onDong={() => (mo_ = null)} onXong={() => { mo_ = null; tai() }} />{/if}

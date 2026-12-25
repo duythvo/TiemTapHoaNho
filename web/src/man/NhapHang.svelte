@@ -3,12 +3,14 @@
   import Plus from '@lucide/svelte/icons/plus'
   import ChonAnh from '../chung/ChonAnh.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
+  import HoiLai from '../chung/HoiLai.svelte'
   import OHan from '../chung/OHan.svelte'
   import { chuLoi, goi, taoKhoa } from '../lib/api'
   import { lui } from '../lib/duong.svelte'
   import { chonHan, hienNgay } from '../lib/han'
   import { hang } from '../lib/hang.svelte'
   import type { SanPham } from '../lib/loc'
+  import { nghiHan, nghiSo } from '../lib/kiem_tra'
   import { taiAnh } from '../lib/luu_hang'
   import { mang } from '../lib/mang.svelte'
   import { docSo, hienSo, hienTien } from '../lib/tien'
@@ -21,11 +23,12 @@
   const khoa = taoKhoa()
   const sl = $derived(docSo(chu)), canHoi = $derived(!!hanCu && !!han && han !== hanCu && !daNhap)
   const doi = (n: number) => (chu = hienSo(Math.max(1, (sl ?? 0) + n)).replaceAll('.', ''))
-  async function luu(e: SubmitEvent) {
-    e.preventDefault()
+  let nghi = $state<string[]>([])
+  async function luu(chac = false) {
     if (!sl || sl <= 0) return toast.loi('Gõ số lượng nhập')
     if (hanSai) return
     if (canHoi && conCu === null) return toast.loi('Chọn hàng cũ còn hay hết')
+    if (!chac && !daNhap) { nghi = [...nghiSo(sl, sp.don_vi), ...nghiHan(han)]; if (nghi.length) return }
     gui = true
     let buoc = 'Chưa nhập được'
     try {
@@ -42,7 +45,7 @@
 </script>
 <div class="flex h-full flex-col">
   <DauTrang tieuDe="Nhập hàng" ve="hang" />
-  <form onsubmit={luu} class="flex min-h-0 flex-1 flex-col" novalidate>
+  <form onsubmit={(e) => { e.preventDefault(); luu() }} class="flex min-h-0 flex-1 flex-col" novalidate>
     <div class="cuon flex-1"><div class="mx-auto max-w-xl space-y-4 p-3">
       <div class="the p-3"><p class="text-xl font-bold break-words">{sp.ten}</p><p class="so text-2xl font-bold text-chinh">{hienTien(sp.gia_ban)}</p><p class="text-base text-mo">Còn khoảng {hienSo(sp.ton)} {sp.don_vi}{hanCu ? ` · hạn ${hienNgay(hanCu)}` : ''}</p></div>
       <div><label class="nhan" for="sl">Số lượng nhập ({sp.don_vi})</label>
@@ -63,3 +66,4 @@
     <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang}>{gui ? 'Đang lưu…' : daNhap ? 'Tải lại ảnh' : 'Nhập hàng'}</button></footer>
   </form>
 </div>
+{#if nghi.length}<HoiLai ds={nghi} onSua={() => (nghi = [])} onDung={() => { nghi = []; luu(true) }} />{/if}

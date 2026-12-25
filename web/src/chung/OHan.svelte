@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import CalendarDays from '@lucide/svelte/icons/calendar-days'
   import { chuHan, conMay, docNgay, hienNgay } from '../lib/han'
   // Gõ tắt 250327 hoặc bấm lịch để chọn.
   let { giaTri = $bindable(''), sai = $bindable(false), nhan = 'Hạn dùng (không bắt buộc)' }: { giaTri?: string; sai?: boolean; nhan?: string } = $props()
   let chu = $state(hienNgay(giaTri)), lich: HTMLInputElement
   const ma = $props.id()
+  // Nơi khác đổi hạn (vừa nhập lô mới) thì ô này theo; đang gõ dở thì để yên
+  $effect(() => { const g = giaTri; untrack(() => { if (g !== (docNgay(chu) ?? '') && (g || !sai)) chu = hienNgay(g) }) })
   function go() { const d = docNgay(chu); sai = !!chu.trim() && !d; giaTri = d ?? '' }
 </script>
 <div>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
+  import ChonNgay from '../../chung/ChonNgay.svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
   import { chuLoi, laLoiMang } from '../../lib/api'
   import { di } from '../../lib/duong.svelte'
@@ -8,6 +9,7 @@
   import { ganHan, sapHet } from '../../lib/loc'
   import { layThongKe, type TK } from '../../lib/thong_ke'
   import { hienSo, hienTien } from '../../lib/tien'
+  let { hien = true }: { hien?: boolean } = $props()
   let ky = $state<'nay' | 'tuan' | 'thang' | 'chon'>('tuan'), tu = $state(congNgay(homNay(), -6)), den = $state(homNay())
   let tk = $state.raw<TK | null>(null), loi = $state(''), luot = 0
   const KY = [['nay', 'Hôm nay'], ['tuan', '7 ngày'], ['thang', 'Tháng này'], ['chon', 'Chọn ngày']] as const
@@ -17,7 +19,7 @@
     if (tu > den) { loi = 'Ngày bắt đầu phải trước ngày kết thúc'; return }
     try { const r = await layThongKe(tu, den); if (l === luot) tk = r } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem số liệu' : chuLoi(e) }
   }
-  $effect(() => { void [tu, den]; untrack(tai) })
+  $effect(() => { void [tu, den]; if (hien) untrack(tai) })
   // Ngày không bán vẫn hiện cột trống
   const cot = $derived.by(() => {
     if (!tk) return []
@@ -32,7 +34,7 @@
 </script>
 <div class="space-y-4">
   <div class="flex flex-wrap gap-2">{#each KY as [id, ten] (id)}<button onclick={() => chon(id)} aria-pressed={ky === id} class="min-h-11 rounded-xl border px-4 text-base font-medium {ky === id ? 'border-chinh bg-chinh-nhat text-chinh-dam' : 'border-vien bg-white'}">{ten}</button>{/each}
-    {#if ky === 'chon'}<div class="flex w-full flex-wrap gap-2 sm:w-auto"><input type="date" class="o flex-1 basis-36" aria-label="Từ ngày" bind:value={tu} /><input type="date" class="o flex-1 basis-36" aria-label="Đến ngày" bind:value={den} /></div>{/if}</div>
+    {#if ky === 'chon'}<div class="w-full max-w-md"><ChonNgay bind:tu bind:den /></div>{/if}</div>
   {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
   {:else if !tk}<Skeleton dong={3} />
   {:else}

@@ -18,17 +18,20 @@
   const MOI = 30
   let ds = $state.raw<RecordModel[] | null>(null), conNua = $state(false), dang = $state(false), loi = $state(''), gui = $state(false), luot = 0
   let giu = $state<RecordModel | null>(null), xoa = $state<RecordModel | null>(null), doDang = $state<{ r: RecordModel; veLuoi: boolean } | null>(null)
-  let veLuoi = false
+  let veLuoi = false, chuCu = ''
   async function tai(lai = true) {
     if (dang && !lai) return
+    // Cùng chữ tìm thì tải lại đúng số đang hiện, không mất chỗ đang lướt
+    const so = lai && chu === chuCu ? Math.min(500, Math.max(MOI, ds?.length ?? 0)) : MOI
+    chuCu = chu
     const l = ++luot, c = lai ? undefined : ds?.at(-1), d: string[] = []
     dang = true; loi = ''
     if (chu.trim()) d.push(pb.filter('(ten_goi ~ {:m} || dong ~ {:m})', { m: chu.trim() }))
     if (c) d.push(pb.filter('(updated < {:t} || (updated = {:t} && id < {:i}))', { t: c.updated, i: c.id }))
     try {
-      const r = await pb.collection('don_nhap').getList(1, MOI, { skipTotal: true, sort: '-updated,-id', filter: d.join(' && '), expand: 'nguoi_tao,nguoi_giu', ...mo })
+      const r = await pb.collection('don_nhap').getList(1, so, { skipTotal: true, sort: '-updated,-id', filter: d.join(' && '), expand: 'nguoi_tao,nguoi_giu', ...mo })
       if (l !== luot) return
-      ds = lai ? r.items : [...(ds ?? []), ...r.items]; conNua = r.items.length === MOI
+      ds = lai ? r.items : [...(ds ?? []), ...r.items]; conNua = r.items.length === so
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem đơn nháp' : chuLoi(e) } finally { if (l === luot) dang = false }
     if (lai) demNhap()
   }

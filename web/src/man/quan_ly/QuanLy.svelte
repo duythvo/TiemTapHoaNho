@@ -18,7 +18,7 @@
   import HopThoai from '../../chung/HopThoai.svelte'
   import SuaSo from '../../chung/SuaSo.svelte'
   import { dangXuat } from '../../lib/api'
-  import { di, duong, thay } from '../../lib/duong.svelte'
+  import { di, thay } from '../../lib/duong.svelte'
   import { hang } from '../../lib/hang.svelte'
   import { phien } from '../../lib/mang.svelte'
   import { hienQR } from '../../lib/qr.svelte'
@@ -26,7 +26,7 @@
   import ThanhToan from './ThanhToan.svelte'
   import ThuChi from './ThuChi.svelte'
   import TongQuan from './TongQuan.svelte'
-  const muc = $derived(duong.phan[1] ?? '')
+  let { muc = '', hien = true }: { muc?: string; hien?: boolean } = $props()
   let hoi = $state(false), thu = $state(false)
   const TEN: Record<string, string> = { 'bao-cao': 'Báo cáo', 'thu-chi': 'Thu chi', hang: 'Bảng hàng hoá', import: 'Nhập từ Excel', qr: 'Ngân hàng, mã QR' }
   const MAU = { do: 'bg-red-100 text-red-700', cam: 'bg-amber-100 text-amber-700', la: 'bg-green-100 text-green-700', tim: 'bg-violet-100 text-violet-700', lam: 'bg-sky-100 text-sky-700' }
@@ -51,7 +51,7 @@
     {:else if muc === 'import'}{#await import('./ImportExcel.svelte') then m}<m.default />{:catch}<p class="p-6 text-center">Cần có mạng để mở trang này.</p>{/await}
     {:else if muc === 'qr'}<ThanhToan />
     {:else if muc === 'thu-chi'}<ThuChi />
-    {:else if muc === 'bao-cao'}<TongQuan />
+    {:else if muc === 'bao-cao'}<TongQuan {hien} />
     {:else}
       <div class="mx-auto max-w-3xl pb-6">{#each NHOM as n (n.ten)}
         <h2 class="mt-3 mb-2 px-1 text-lg font-semibold first:mt-0">{n.ten}</h2>

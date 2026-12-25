@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { untrack, type Snippet } from 'svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import CirclePlus from '@lucide/svelte/icons/circle-plus'
   import ClipboardCheck from '@lucide/svelte/icons/clipboard-check'
@@ -10,6 +10,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import ChonAnh from '../chung/ChonAnh.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
+  import HoiLai from '../chung/HoiLai.svelte'
   import HopThoai from '../chung/HopThoai.svelte'
   import KhungQuet from '../chung/KhungQuet.svelte'
   import OHan from '../chung/OHan.svelte'
@@ -18,23 +19,32 @@
   import { di, lui } from '../lib/duong.svelte'
   import { anh, hang } from '../lib/hang.svelte'
   import type { SanPham } from '../lib/loc'
+  import { loiGia, nghiGia, nghiHan, nghiMa, nghiSo, nghiTen } from '../lib/kiem_tra'
   import { luuHang, taiAnh } from '../lib/luu_hang'
   import { mang } from '../lib/mang.svelte'
   import { docSo, docTien, hienSo, hienTien } from '../lib/tien'
   import { toast } from '../lib/toast'
   // sp: sửa hàng có sẵn. mau: thêm hàng mới, điền sẵn theo món này.
   let { sp, mau, ma = '', quet = false }: { sp?: SanPham; mau?: SanPham; ma?: string; quet?: boolean } = $props()
+  const goc = $props.id() // hai trang sản phẩm có thể chồng nhau, ô nhập không được trùng id
   const so = (n: number | undefined) => (n ? hienSo(n).replaceAll('.', '') : '')
+  const doc = (g?: SanPham, laSua = false) => ({ ten: g?.ten ?? '', barcode: laSua ? g!.barcode : ma, gia_ban: so(g?.gia_ban), gia_nhap: so(g?.gia_nhap), don_vi: g?.don_vi ?? '', nhom: g?.nhom ?? '', vi_tri: g?.vi_tri ?? '', muc: so(g?.muc_sap_het), so_luong: '', han: laSua ? g!.han_dung : '', dang_ban: laSua ? g!.dang_ban : true })
   // svelte-ignore state_referenced_locally
-  const g = sp ?? mau
+  let dau = $state(doc(sp ?? mau, !!sp))
   // svelte-ignore state_referenced_locally
-  const dau = { ten: g?.ten ?? '', barcode: sp?.barcode ?? ma, gia_ban: so(g?.gia_ban), gia_nhap: so(g?.gia_nhap), don_vi: g?.don_vi ?? '', nhom: g?.nhom ?? '', vi_tri: g?.vi_tri ?? '', muc: so(g?.muc_sap_het), so_luong: '', han: sp?.han_dung ?? '', dang_ban: sp?.dang_ban ?? true }
   let f = $state({ ...dau }), hanSai = $state(false), tep = $state<Blob | null>(null), xoaAnh = $state(false)
   let gui = $state(false), loi = $state<Record<string, string>>({}), hoiXoa = $state(false), roi = $state<(() => void) | null>(null), quetMa = $state(false), nhomMoi = $state(false)
   // Lưu theo từng bước; bước nào xong rồi thì bấm lại không làm lần nữa
   // svelte-ignore state_referenced_locally
   let daLuu = $state(sp?.id ?? ''), daNhap = $state(false), dangDo = $state('')
   const khoa = taoKhoa()
+  // Vừa nhập kho, hoặc máy khác vừa sửa: ô nào chưa đụng tới thì lấy số mới
+  $effect(() => {
+    if (!sp) return
+    const m = doc(sp, true)
+    untrack(() => { for (const k of Object.keys(m) as (keyof typeof m)[]) { if (f[k] === dau[k]) (f as Record<string, unknown>)[k] = m[k]; (dau as Record<string, unknown>)[k] = m[k] } })
+  })
+  let nghi = $state<string[]>([])
   const khac = (k: keyof typeof dau) => f[k] !== dau[k]
   const coDoi = $derived((Object.keys(dau) as (keyof typeof dau)[]).some(khac) || !!tep || xoaAnh || hanSai)
   const giaBan = $derived(docTien(f.gia_ban)), giaVon = $derived(docTien(f.gia_nhap))
@@ -43,10 +53,11 @@
   if (mau?.hinh && !sp) fetch(anh(mau, false)).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && !tep) tep = b }).catch(() => {})
   const roiDi = (viec: () => void) => { if (coDoi && !gui) roi = viec; else viec() }
 
-  async function luu(e: SubmitEvent) {
-    e.preventDefault()
+  async function luu(chac = false) {
     const nhapGia = f.gia_nhap ? docTien(f.gia_nhap) : 0, muc = f.muc ? docSo(f.muc) : 0, sl = f.so_luong ? docSo(f.so_luong) : 0
+    const doiGia = !sp || khac('gia_ban') || khac('gia_nhap')
     loi = {
+      ...(doiGia ? loiGia(giaBan, nhapGia) : {}),
       ...(f.ten.trim() ? {} : { ten: 'Cần có tên hàng' }), ...(giaBan ? {} : { gia_ban: 'Gõ giá bán, ví dụ 15000' }), ...(f.don_vi.trim() ? {} : { don_vi: 'Ví dụ: gói, chai, ký' }),
       ...(nhapGia == null ? { gia_nhap: 'Giá nhập chưa đúng' } : {}), ...(muc == null || muc < 0 ? { muc: 'Số chưa đúng' } : {}), ...(sl == null || sl < 0 ? { so_luong: 'Số lượng chưa đúng' } : {})
     }
@@ -54,6 +65,10 @@
     const barcode = chuanHoa(f.barcode)
     const trung = barcode && hang.theoBarcode(barcode)
     if (trung && trung.id !== daLuu) { toast.loi(`Mã này đã có ở: ${trung.ten}`); return }
+    if (!chac) {
+      nghi = [...(doiGia ? nghiGia(giaBan!, nhapGia ?? 0) : []), ...(khac('barcode') ? nghiMa(barcode) : []), ...(khac('ten') || !sp ? nghiTen(f.ten, hang.ds, daLuu) : []), ...(khac('han') ? nghiHan(f.han) : []), ...nghiSo(sl ?? 0, f.don_vi)]
+      if (nghi.length) return
+    }
     gui = true
     let buoc = 'Chưa lưu được hàng'
     try {
@@ -85,8 +100,8 @@
   }
 </script>
 {#snippet o(id: 'ten' | 'barcode' | 'gia_ban' | 'gia_nhap' | 'don_vi' | 'nhom' | 'vi_tri' | 'muc' | 'so_luong', nhan: string, them: Record<string, unknown> = {}, can = false)}
-  <div data-loi={loi[id] ? '' : undefined}><label class="nhan {can ? "after:text-loi after:content-['_*']" : ''}" for="f-{id}">{nhan}</label>
-    <input id="f-{id}" class="o {loi[id] ? 'border-loi' : ''}" autocomplete="off" aria-invalid={!!loi[id]} aria-required={can} bind:value={f[id]} {...them} />
+  <div data-loi={loi[id] ? '' : undefined}><label class="nhan {can ? "after:text-loi after:content-['_*']" : ''}" for="{goc}-{id}">{nhan}</label>
+    <input id="{goc}-{id}" class="o {loi[id] ? 'border-loi' : ''}" autocomplete="off" aria-invalid={!!loi[id]} aria-required={can} bind:value={f[id]} {...them} />
     {#if loi[id]}<p class="mt-1 text-base text-loi">{loi[id]}</p>{/if}</div>
 {/snippet}
 {#snippet khoi(ten: string, trong: Snippet)}
@@ -95,12 +110,12 @@
 <div class="relative flex h-full flex-col">
   <DauTrang tieuDe={sp ? 'Chi tiết sản phẩm' : 'Thêm hàng mới'} ve="hang" truoc={roiDi}>
     {#if sp}
-      <button class="nut-tron" onclick={() => roiDi(() => di(`hang/lich-su/${sp.id}`))} aria-label="Lịch sử kho"><History size={22} /></button>
-      <button class="nut-tron" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/moi?tu=${sp.id}`))} aria-label="Tạo món giống món này"><Copy size={22} /></button>
+      <button class="nut-tron" onclick={() => di(`hang/lich-su/${sp.id}`)} aria-label="Lịch sử kho"><History size={22} /></button>
+      <button class="nut-tron" disabled={!mang.coMang} onclick={() => di(`hang/moi?tu=${sp.id}`)} aria-label="Tạo món giống món này"><Copy size={22} /></button>
       <button class="nut-tron" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)} aria-label="Xoá hàng này"><Trash2 size={22} /></button>
     {/if}
   </DauTrang>
-  <form onsubmit={luu} class="flex min-h-0 flex-1 flex-col" novalidate>
+  <form onsubmit={(e) => { e.preventDefault(); luu() }} class="flex min-h-0 flex-1 flex-col" novalidate>
     <div class="cuon flex-1"><div class="mx-auto max-w-xl space-y-2 pb-4">
       {#if ma && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Mã <b class="break-all">{ma}</b> chưa có, thêm mới nhé.</p>{/if}
       {#if mau && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Đã điền theo <b>{mau.ten}</b>. Sửa tên, giá rồi quét mã của món mới.</p>{/if}
@@ -115,7 +130,7 @@
           <div>{@render o('gia_ban', 'Giá bán', { inputmode: 'numeric' }, true)}{#if giaBan}<p class="so mt-1 font-semibold text-chinh">{hienTien(giaBan)}</p>{/if}</div>
           <div>{@render o('gia_nhap', 'Giá nhập', { inputmode: 'numeric' })}{#if giaVon}<p class="so mt-1 text-mo">{hienTien(giaVon)}</p>{/if}</div>
         </div>
-        {#if giaBan && giaVon}<p class={giaBan < giaVon ? 'text-loi' : 'text-mo'}>{giaBan < giaVon ? `Đang bán lỗ ${hienTien(giaVon - giaBan)}` : `Lãi ${hienTien(giaBan - giaVon)}`} mỗi {f.don_vi || 'món'}</p>{/if}
+        {#if giaBan && giaVon}<p class={giaBan <= giaVon ? 'font-semibold text-loi' : 'text-mo'}>{giaBan <= giaVon ? 'Giá bán phải cao hơn giá nhập' : `Lãi ${hienTien(giaBan - giaVon)} mỗi ${f.don_vi || 'món'}`}</p>{/if}
       {/snippet}{@render khoi('Giá', gia)}
       {#snippet maNhom()}
         <div class="flex items-end gap-2"><div class="flex-1">{@render o('barcode', 'Mã vạch', { inputmode: 'numeric' })}</div><button type="button" class="nut-phu px-3" onclick={() => (quetMa = true)} aria-label="Quét mã cho món này"><ScanBarcode /></button></div>
@@ -128,7 +143,7 @@
       {#snippet kho()}
         {#if sp}
           <div class="flex justify-between gap-3"><span>Còn khoảng</span><b class="so">{hienSo(sp.ton)} {sp.don_vi}</b></div>
-          <div class="grid grid-cols-2 gap-2"><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/nhap/${sp.id}`))}><PackagePlus size={20} class="shrink-0 text-chinh" />Nhập thêm</button><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/kiem/${sp.id}`))}><ClipboardCheck size={20} class="shrink-0 text-chinh" />Kiểm kho</button></div>
+          <div class="grid grid-cols-2 gap-2"><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => di(`hang/nhap/${sp.id}`)}><PackagePlus size={20} class="shrink-0 text-chinh" />Nhập thêm</button><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => di(`hang/kiem/${sp.id}`)}><ClipboardCheck size={20} class="shrink-0 text-chinh" />Kiểm kho</button></div>
         {:else}{@render o('so_luong', 'Số lượng nhập', { inputmode: 'decimal', disabled: daNhap })}{/if}
         <OHan bind:giaTri={f.han} bind:sai={hanSai} />
         {@render o('muc', 'Báo sắp hết khi còn', { inputmode: 'decimal', placeholder: 'Để trống thì không báo' })}
@@ -145,3 +160,4 @@
   <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoiXoa = false)}>Không</button><button class="nut-loi" disabled={gui} onclick={xoa}>Xoá</button></div></HopThoai>{/if}
 {#if roi}<HopThoai tieuDe="Chưa lưu thay đổi" onDong={() => (roi = null)}><p class="mb-3">Rời trang này thì phần vừa sửa sẽ mất.</p>
   <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (roi = null)}>Ở lại</button><button class="nut-loi" onclick={() => { const v = roi!; roi = null; v() }}>Bỏ thay đổi</button></div></HopThoai>{/if}
+{#if nghi.length}<HoiLai ds={nghi} onSua={() => (nghi = [])} onDung={() => { nghi = []; luu(true) }} />{/if}

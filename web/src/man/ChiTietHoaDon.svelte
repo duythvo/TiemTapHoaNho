@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RecordModel } from 'pocketbase'
-  import QrCode from '@lucide/svelte/icons/qr-code'
+  import Check from '@lucide/svelte/icons/check'
+  import X from '@lucide/svelte/icons/x'
   import Banknote from '@lucide/svelte/icons/banknote'
   import Copy from '@lucide/svelte/icons/copy'
   import Landmark from '@lucide/svelte/icons/landmark'
@@ -15,7 +16,6 @@
   import { thay } from '../lib/duong.svelte'
   import { gio } from '../lib/gio.svelte'
   import { hang } from '../lib/hang.svelte'
-  import { hienQR } from '../lib/qr.svelte'
   import { mang } from '../lib/mang.svelte'
   import { suKien } from '../lib/su_kien.svelte'
   import { hienSo, hienTien } from '../lib/tien'
@@ -61,12 +61,13 @@
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-vien pt-2"><span class="text-lg font-semibold">Tổng cộng</span><span class="so text-2xl font-extrabold {huyRoi ? 'text-mo line-through' : 'text-chinh'}">{hienTien(hd.tong_tien)}</span></div></section>
       <section class="bg-white p-3"><h2 class="mb-2 text-lg font-semibold">Thanh toán</h2>
         <div class="flex items-center gap-3 rounded-xl bg-stone-100 p-3">{#if hd.thanh_toan === 'chuyen_khoan'}<Landmark size={20} class="shrink-0 text-chinh" />Chuyển khoản{:else}<Banknote size={20} class="shrink-0 text-chinh" />Tiền mặt{/if}<b class="so ml-auto">{hienTien(hd.tong_tien)}</b></div>
-        {#if hd.khach_dua}<p class="so mt-2 text-mo">Khách đưa {hienTien(hd.khach_dua)}, thối {hienTien(hd.khach_dua - hd.tong_tien)}</p>{/if}
-        {#if !huyRoi && hd.tong_tien}<button class="nut-phu mt-2 w-full" onclick={() => hienQR(hd!.tong_tien, hd!.ma)}><QrCode size={20} />Mã QR chuyển khoản</button>{/if}</section>
+        {#if hd.khach_dua}<p class="so mt-2 text-mo">Khách đưa {hienTien(hd.khach_dua)}, thối {hienTien(hd.khach_dua - hd.tong_tien)}</p>{/if}</section>
       <section class="bg-white p-3"><h2 class="mb-2 text-lg font-semibold">Lịch sử thao tác</h2>
-        <ol class="ml-1.5 space-y-3 border-l-2 border-vien">
-          {#each [{ ten: 'Bán hàng', mau: 'bg-chinh', luc: hd.thoi_gian, ai: hd.expand?.nguoi_ban?.name }, ...(huyRoi ? [{ ten: 'Huỷ đơn, hàng cộng lại vào kho', mau: 'bg-loi', luc: lanHuy?.thoi_gian ?? hd.updated, ai: lanHuy?.expand?.nguoi_lam?.name }] : [])] as x (x.ten)}
-            <li class="relative pl-4"><span class="absolute top-1.5 -left-[7px] size-3 rounded-full {x.mau}"></span><p class="font-medium">{x.ten}</p><p class="so text-sm text-mo">{luc(x.luc)}{x.ai ? ` · ${x.ai}` : ''}</p></li>{/each}</ol></section>
+        <ol class="flex">
+          {#each [{ ten: 'Bán hàng', loi: false, luc: hd.thoi_gian, ai: hd.expand?.nguoi_ban?.name }, ...(huyRoi ? [{ ten: 'Huỷ đơn', loi: true, luc: lanHuy?.thoi_gian ?? hd.updated, ai: lanHuy?.expand?.nguoi_lam?.name }] : [{ ten: 'Hoàn tất', loi: false, luc: hd.thoi_gian, ai: '' }])] as x, i (x.ten)}
+            <li class="relative flex flex-1 flex-col items-center text-center">{#if i}<span class="absolute top-3 right-1/2 h-0.5 w-full bg-vien"></span>{/if}
+              <span class="relative flex size-6 items-center justify-center rounded-full text-white {x.loi ? 'bg-loi' : 'bg-chinh'}">{#if x.loi}<X size={14} />{:else}<Check size={14} />{/if}</span>
+              <span class="mt-1 font-medium">{x.ten}</span><span class="so text-sm text-mo">{luc(x.luc)}</span>{#if x.ai}<span class="text-sm text-mo">{x.ai}</span>{/if}</li>{/each}</ol></section>
       {#if !huyRoi}<div class="px-3 pt-1"><button class="nut-loi w-full" disabled={!mang.coMang} onclick={() => (hoi = true)}>Huỷ hoá đơn</button></div>{/if}
     {/if}
   </div></div>

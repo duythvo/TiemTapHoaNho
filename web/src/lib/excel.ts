@@ -1,6 +1,7 @@
 import * as X from 'xlsx'
 import { chuanHoa } from './barcode'
 import { docNgay } from './han'
+import { loiGia, nghiGia, nghiHan, nghiMa, nghiSo } from './kiem_tra'
 import { boDau, type SanPham } from './loc'
 import { docSo, docTien } from './tien'
 
@@ -46,6 +47,9 @@ export function docExcel(buf: ArrayBuffer, hienCo: SanPham[]): KetQuaDoc {
     if (!don_vi) sai.push('thiếu đơn vị')
     const cGiaNhap = chu(lay('gia_nhap')), gia_nhap = cGiaNhap ? soTien('gia_nhap') : null
     if (cGiaNhap && gia_nhap == null) sai.push('giá nhập chưa đúng')
+    const giaNhapCuoi = gia_nhap ?? theoMa.get(chuanHoa(chu(lay('barcode'))))?.gia_nhap ?? 0, lg = loiGia(gia_ban, giaNhapCuoi)
+    if (lg.gia_ban) sai.push('giá bán: ' + lg.gia_ban.toLowerCase())
+    if (lg.gia_nhap) sai.push('giá nhập: ' + lg.gia_nhap.toLowerCase())
     const so_luong = so('so_luong'), muc = so('muc_sap_het')
     if ((chu(lay('so_luong')) && so_luong == null) || (so_luong ?? 0) < 0) sai.push('số lượng chưa đúng')
     if ((chu(lay('muc_sap_het')) && muc == null) || (muc ?? 0) < 0) sai.push('mức báo sắp hết chưa đúng')
@@ -64,7 +68,7 @@ export function docExcel(buf: ArrayBuffer, hienCo: SanPham[]): KetQuaDoc {
     }
     if (sai.length) { kq.loi.push({ dong: n, ten: ten || '(không tên)', lyDo: sai.join(', ') }); continue }
     const co = !!barcode && theoMa.has(barcode)
-    kq.dong.push({ dong: n, ten, barcode, gia_ban: gia_ban!, gia_nhap, don_vi, so_luong, muc_sap_het: muc, nhom: chu(lay('nhom')), vi_tri: chu(lay('vi_tri')), han_dung, capNhat: co, canhBao: !co && theoTen.has(boDau(ten)) ? 'Trùng tên với hàng đã có, sẽ thêm thành món mới' : '' })
+    kq.dong.push({ dong: n, ten, barcode, gia_ban: gia_ban!, gia_nhap, don_vi, so_luong, muc_sap_het: muc, nhom: chu(lay('nhom')), vi_tri: chu(lay('vi_tri')), han_dung, capNhat: co, canhBao: [...(!co && theoTen.has(boDau(ten)) ? ['Trùng tên với hàng đã có, sẽ thêm thành món mới'] : []), ...nghiGia(gia_ban!, giaNhapCuoi), ...nghiMa(barcode), ...nghiHan(han_dung), ...nghiSo(so_luong ?? 0, don_vi)].join('. ') })
   }
   return kq
 }

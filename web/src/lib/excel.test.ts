@@ -12,9 +12,9 @@ test('đọc đúng mã vạch, số, ngày', () => {
   expect(dong[2].canhBao).toContain('Trùng tên')
 })
 test('báo lỗi từng dòng', () => {
-  const { dong, loi } = docExcel(file([TIEU_DE, ['A', '8.93E+12', 1, '', 'gói'], ['', '', 1, '', 'gói'], ['C', '', 'x', '', 'gói'], ['D', '', 5, '', ''], ['E', '111', 5, '', 'g'], ['F', '111', 5, '', 'g'], ['G', '', 5, '', 'g', -1], ['H', '', 5, '', 'g', '', '', '', '', '32/13/27']]), [])
+  const { dong, loi } = docExcel(file([TIEU_DE, ['A', '8.93E+12', 1000, '', 'gói'], ['', '', 1000, '', 'gói'], ['C', '', 'x', '', 'gói'], ['D', '', 5000, '', ''], ['E', '111', 5000, '', 'g'], ['F', '111', 5000, '', 'g'], ['G', '', 5000, '', 'g', -1], ['H', '', 5000, '', 'g', '', '', '', '', '32/13/27'], ['I', '', 5000, 6000, 'g'], ['K', '', 5, '', 'g']]), [])
   expect(dong.map((d) => d.ten)).toEqual(['E'])
-  expect(loi.map((l) => l.dong)).toEqual([2, 3, 4, 5, 7, 8, 9]); expect(loi[0].lyDo).toContain('mã vạch'); expect(loi[4].lyDo).toContain('dòng 6')
+  expect(loi.map((l) => l.dong)).toEqual([2, 3, 4, 5, 7, 8, 9, 10, 11]); expect(loi[0].lyDo).toContain('mã vạch'); expect(loi[4].lyDo).toContain('dòng 6'); expect(loi[7].lyDo).toContain('cao hơn giá nhập'); expect(loi[8].lyDo).toContain('thấp quá')
 })
 test('file mẫu đọc lại được', () => { const r = docExcel(fileMau(), []); expect(r.loi).toEqual([]); expect(r.dong).toHaveLength(2) })
 test('thiếu cột thì báo rõ', () => { expect(() => docExcel(file([['x'], ['y']]), [])).toThrow('Tên hàng') })

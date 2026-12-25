@@ -4,6 +4,7 @@
   import ListFilter from '@lucide/svelte/icons/list-filter'
   import Plus from '@lucide/svelte/icons/plus'
   import DonNhap from './DonNhap.svelte'
+  import ChonNgay from '../chung/ChonNgay.svelte'
   import CuonThem from '../chung/CuonThem.svelte'
   import HopThoai from '../chung/HopThoai.svelte'
   import KeoTaiLai from '../chung/KeoTaiLai.svelte'
@@ -17,32 +18,33 @@
   import { hienTien } from '../lib/tien'
   import { dieuKien } from '../lib/trang'
   let { hien }: { hien: boolean } = $props()
-  let khoang = $state<'tat_ca' | 'nay' | 'qua' | 'tuan' | 'thang' | 'chon'>('tat_ca'), ngay = $state(homNay()), trangThai = $state(''), nguoi = $state(''), ma = $state(''), thanhToan = $state(''), moLoc = $state(false)
+  let khoang = $state<'tat_ca' | 'nay' | 'qua' | 'tuan' | 'thang' | 'chon'>('tat_ca'), tuNgay = $state(homNay()), denNgay = $state(homNay()), trangThai = $state(''), nguoi = $state(''), ma = $state(''), thanhToan = $state(''), moLoc = $state(false)
   let xemNhap = $state(false)
   let ds = $state.raw<RecordModel[]>([]), conNua = $state(true), dang = $state(false), loi = $state(''), lanDau = $state(true), nguoiBan = $state.raw<RecordModel[]>([])
   let luot = 0
   const KHOANG = [['tat_ca', 'Tất cả'], ['nay', 'Hôm nay'], ['qua', 'Hôm qua'], ['tuan', '7 ngày'], ['thang', 'Tháng này'], ['chon', 'Chọn ngày']] as const
   const loc = $derived.by(() => {
     const n = homNay()
-    const [tu, den] = { tat_ca: ['', ''], nay: [n, n], qua: [congNgay(n, -1), congNgay(n, -1)], tuan: [congNgay(n, -6), n], thang: [n.slice(0, 8) + '01', n], chon: [ngay, ngay] }[khoang]
+    const [tu, den] = { tat_ca: ['', ''], nay: [n, n], qua: [congNgay(n, -1), congNgay(n, -1)], tuan: [congNgay(n, -6), n], thang: [n.slice(0, 8) + '01', n], chon: [tuNgay, denNgay] }[khoang]
     return { tu, den, trangThai, nguoi, ma, thanhToan }
   })
-  async function tai(lai = false) {
+  /** giu: tải lại đúng số đơn đang hiện, để không mất chỗ đang lướt. */
+  async function tai(lai = false, giu = false) {
     if (dang && !lai) return
-    const l = ++luot
+    const l = ++luot, so = giu ? Math.min(500, Math.max(30, ds.length)) : 30
     dang = true; loi = ''
     try {
-      const r = await pb.collection('hoa_don').getList(1, 30, { skipTotal: true, sort: '-thoi_gian,-id', expand: 'nguoi_ban', filter: dieuKien(loc, lai ? undefined : (ds.at(-1) as unknown as { thoi_gian: string; id: string } | undefined), (a, b) => pb.filter(a, b)), ...mo })
+      const r = await pb.collection('hoa_don').getList(1, so, { skipTotal: true, sort: '-thoi_gian,-id', expand: 'nguoi_ban', filter: dieuKien(loc, lai ? undefined : (ds.at(-1) as unknown as { thoi_gian: string; id: string } | undefined), (a, b) => pb.filter(a, b)), ...mo })
       if (l !== luot) return // đã đổi bộ lọc trong lúc chờ
       ds = lai ? r.items : [...ds, ...r.items]
-      conNua = r.items.length === 30
+      conNua = r.items.length === so
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem hoá đơn' : chuLoi(e) } finally { if (l === luot) { dang = false; lanDau = false } }
   }
   $effect(() => { if (hien) untrack(demNhap) })
   $effect(() => { void loc; if (xemNhap) return; const h = setTimeout(() => { lanDau = !ds.length; tai(true) }, ma ? 300 : 0); return () => clearTimeout(h) })
   // Vừa bán hoặc huỷ xong thì tải lại khi mở tab
   let daThay = suKien.hoaDon
-  $effect(() => { if (hien && suKien.hoaDon !== daThay) { daThay = suKien.hoaDon; untrack(() => tai(true)) } })
+  $effect(() => { if (hien && suKien.hoaDon !== daThay) { daThay = suKien.hoaDon; untrack(() => tai(true, true)) } })
   pb.collection('users').getFullList({ sort: 'name', ...mo }).then((x) => (nguoiBan = x), () => {})
   const nhom = $derived.by(() => {
     const m = new Map<string, RecordModel[]>()
@@ -65,7 +67,7 @@
   <KeoTaiLai class="flex-1 px-2 pb-20" onTaiLai={() => tai(true)}>
     {#if lanDau && !loi}<div class="pt-2"><Skeleton /></div>
     {:else}
-      {#if dangLoc}<button class="min-h-10 px-2 font-semibold text-chinh" onclick={xoaLoc}>Xoá lọc</button>{/if}
+      {#if dangLoc}<div class="flex items-center justify-between gap-2 px-1"><span class="so text-mo">{loc.tu ? (loc.tu === loc.den ? hienNgay(loc.tu) : `${hienNgay(loc.tu)} – ${hienNgay(loc.den)}`) : ''}</span><button class="min-h-10 px-2 font-semibold text-chinh" onclick={xoaLoc}>Xoá lọc</button></div>{/if}
       {#each nhom as [n, hs] (n)}
         <h2 class="mt-3 mb-2 px-1 font-bold text-mo">{tenNgay(n)}</h2>
         <div class="space-y-2">{#each hs as h (h.id)}
@@ -83,7 +85,7 @@
 {#if moLoc}
   <HopThoai tieuDe="Lọc đơn hàng" onDong={() => (moLoc = false)}><div class="space-y-4">
     <div><p class="nhan">Thời gian</p><div class="flex flex-wrap gap-2">{#each KHOANG as [id, ten] (id)}<button class="chip" aria-pressed={khoang === id} onclick={() => (khoang = id)}>{ten}</button>{/each}</div>
-      {#if khoang === 'chon'}<input type="date" class="o mt-2" aria-label="Ngày" max={homNay()} value={ngay} onchange={(e) => { if (e.currentTarget.value) ngay = e.currentTarget.value }} />{/if}</div>
+      {#if khoang === 'chon'}<div class="mt-3"><ChonNgay bind:tu={tuNgay} bind:den={denNgay} /></div>{/if}</div>
     <div><p class="nhan">Thanh toán</p><div class="flex flex-wrap gap-2">{#each [['', 'Tất cả'], ['tien_mat', 'Tiền mặt'], ['chuyen_khoan', 'Chuyển khoản']] as [id, ten] (id)}<button class="chip" aria-pressed={thanhToan === id} onclick={() => (thanhToan = id)}>{ten}</button>{/each}</div></div>
     <div><p class="nhan">Người bán</p><div class="flex flex-wrap gap-2"><button class="chip" aria-pressed={!nguoi} onclick={() => (nguoi = '')}>Tất cả</button>{#each nguoiBan as n (n.id)}<button class="chip" aria-pressed={nguoi === n.id} onclick={() => (nguoi = n.id)}>{n.name}</button>{/each}</div></div>
     <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={xoaLoc}>Xoá lọc</button><button class="nut-chinh" onclick={() => (moLoc = false)}>Xem</button></div></div></HopThoai>

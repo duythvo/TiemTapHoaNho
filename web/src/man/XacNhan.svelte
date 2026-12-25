@@ -21,6 +21,10 @@
   const t = $derived(gio.t.them), thoi = $derived(t.khach_dua - gio.tong)
   const thieu = (d: Dong) => { const c = hang.theoId.get(d.san_pham)?.ton ?? 0; return d.so_luong > c ? c : null }
 
+  // Bán lỗ để xả hàng là chuyện thường nên chỉ nhắc, không chặn
+  const von = (d: Dong) => hang.theoId.get(d.san_pham)?.gia_nhap ?? 0
+  const lo = $derived(gio.t.dong.every((d) => von(d)) ? Math.round(gio.t.dong.reduce((s, d) => s + von(d) * d.so_luong, 0)) - gio.tong : 0)
+
   async function ban() {
     const chuyen = t.thanh_toan === 'chuyen_khoan', tra = !chuyen && t.khach_dua ? thoi : 0
     if (!chuyen && t.khach_dua && thoi < 0 && !gio.t.cho) return toast.loi('Khách đưa chưa đủ tiền')
@@ -59,6 +63,7 @@
               <ChinhSo so={d.so_luong} ten={d.ten} khoa={gio.khoaSua} class="ml-auto w-32" doi={(n) => gio.sua(d.san_pham, { so_luong: n })} go={() => (sua = { d, o: 'so_luong' })} />
             </div>
             {#if d.so_luong !== 1}<p class="so text-right font-semibold">{hienTien(thanhTien(d.gia, d.so_luong))}</p>{/if}
+            {#if von(d) && d.gia < von(d)}<p class="text-sm font-semibold text-loi">Thấp hơn giá nhập {hienTien(von(d))}</p>{/if}
             {#if con !== null}<p class="text-sm text-canh-bao">Trong máy ghi còn khoảng {hienSo(con)}</p>{/if}
             {#if d.gia_cu !== undefined}<div class="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-canh-bao-nen p-2 text-canh-bao"><span class="flex-1 basis-40">Giá bây giờ là {hienTien(d.gia_cu)}</span><button class="nut-phu" onclick={() => gio.sua(d.san_pham, { gia: d.gia_cu, gia_cu: undefined })}>Lấy giá mới</button><button class="nut-phu" onclick={() => gio.sua(d.san_pham, { gia_cu: undefined })}>Giữ giá cũ</button></div>{/if}
           </div>
@@ -71,6 +76,7 @@
           <div class="flex justify-between gap-3 py-3"><span>Tiền hàng ({gio.t.dong.length} món)</span><span class="so">{hienTien(gio.tienHang)}</span></div>
           <button class="flex min-h-12 w-full items-center justify-between gap-3 text-left disabled:opacity-60" onclick={() => (suaGiam = true)}><span>Giảm giá</span><span class="so {gio.giam ? 'text-loi' : 'font-semibold text-chinh'}">{gio.giam ? '-' + hienTien(gio.giam) : '+ Thêm'}</span></button>
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 py-3"><span class="text-lg font-semibold">Tổng cộng</span><span class="so text-2xl font-extrabold text-chinh">{hienTien(gio.tong)}</span></div>
+          {#if lo > 0}<p class="py-2 font-semibold text-loi">Đơn này đang lỗ khoảng {hienTien(lo)}</p>{/if}
         </div>
         <div class="space-y-3 bg-white p-3">
           <div class="grid grid-cols-2 gap-2">
