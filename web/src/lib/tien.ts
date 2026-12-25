@@ -16,3 +16,9 @@ export function docTien(chu: string | number | null | undefined): number | null 
   if (/^\d+$/.test(s) || /^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ''))
   return null
 }
+/** Gợi ý tiền khách đưa: đúng số tiền, rồi các mức làm tròn lên theo tờ tiền. */
+export function menhGia(tong: number): number[] {
+  if (tong <= 0) return []
+  const m = [tong, ...[10000, 20000, 50000, 100000, 200000, 500000].map((x) => Math.ceil(tong / x) * x)]
+  return [...new Set(m)].sort((a, b) => a - b).slice(0, 6)
+}

@@ -3,7 +3,7 @@ import { chuanHoa, taoChongLap } from './barcode'
 import { chiaHan, chonHan, docNgay, homNay, ngayVN } from './han'
 import { gop, LOC_TRONG, locHang, taoTim, timHang, type SanPham } from './loc'
 import { taoBoGom } from './may_quet'
-import { docSo, docTien, hienTien, thanhTien } from './tien'
+import { docSo, docTien, hienTien, menhGia, thanhTien } from './tien'
 
 const sp = (o: Partial<SanPham>): SanPham => taoTim({ id: o.ten ?? 'x', ten: '', barcode: '', gia_ban: 1, gia_nhap: 0, don_vi: 'gói', ton: 0, muc_sap_het: 0, nhom: '', vi_tri: '', han_dung: '', hinh: '', dang_ban: true, updated: '', ...o })
 
@@ -13,6 +13,7 @@ test('tiền và số lượng kiểu Việt', () => {
   for (const x of ['', '1.5', 'abc', '-5', '15.00']) expect(docTien(x)).toBeNull()
   expect(docSo('1,5')).toBe(1.5); expect(docSo('0.25')).toBe(0.25); expect(docSo('1,2,3')).toBeNull(); expect(docSo('')).toBeNull()
   expect(thanhTien(15000, 2.5)).toBe(37500)
+  expect(menhGia(87000)).toEqual([87000, 90000, 100000, 200000, 500000]); expect(menhGia(0)).toEqual([])
 })
 test('barcode', () => {
   expect(chuanHoa(' 012345678905')).toBe('0012345678905'); expect(chuanHoa('0893456')).toBe('0893456')

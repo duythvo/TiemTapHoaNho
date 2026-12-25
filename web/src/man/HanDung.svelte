@@ -11,6 +11,7 @@
   import { mang } from '../lib/mang.svelte'
   import { docSo } from '../lib/tien'
   import { toast } from '../lib/toast'
+  let { nhung = false }: { nhung?: boolean } = $props()
   const nhom = $derived(chiaHan(hang.dangBan))
   let xl = $state<{ sp: SanPham; cach: 'bo_hang' | 'tra_hang'; khoa: string } | null>(null)
   let chu = $state(''), han = $state(''), hanSai = $state(false), conHang = $state(false), gui = $state(false)
@@ -30,7 +31,7 @@
   }
 </script>
 <div class="flex h-full flex-col">
-  <DauTrang tieuDe="Hạn dùng" ve="hang" />
+  {#if !nhung}<DauTrang tieuDe="Hạn dùng" ve="hang" />{/if}
   <KeoTaiLai class="flex-1 p-2" onTaiLai={() => hang.tai(true).catch((e) => toast.loi(chuLoi(e)))}>
     <div class="mx-auto max-w-2xl">
       {#each nhom as n (n.ten)}

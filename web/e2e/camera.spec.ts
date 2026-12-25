@@ -20,11 +20,13 @@ test('camera đọc được mã vạch và hiện giá', async ({ mc }, info) =
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], serviceWorkers: 'block' })).newPage()
   const ngoai: string[] = []; p.on('request', (r) => { if (!r.url().startsWith(mc.url) && /^http/.test(r.url())) ngoai.push(r.url()) })
   await vao(p, mc)
-  const t = Date.now(); await p.getByLabel('Quét mã để bán').click()
-  await expect(p.getByText('Mì quét camera').filter({ visible: true })).toBeVisible({ timeout: 10000 })
+  const t = Date.now(); await p.getByLabel('Quét mã vạch').click()
+  await expect(p.getByRole('region', { name: 'Món vừa quét' }).getByText('Mì quét camera')).toBeVisible({ timeout: 10000 })
   console.log('Từ lúc bấm mở camera tới lúc ra giá:', Date.now() - t, 'ms')
-  await expect(p.getByText('4.500đ').filter({ visible: true })).toBeVisible(); await expect(p.getByText('×1')).toBeVisible()
-  await p.waitForTimeout(2500); await expect(p.getByText('×1')).toBeVisible() // mã vẫn nằm trong khung thì không cộng thêm
+  await expect(p.getByRole('region', { name: 'Món vừa quét' }).getByText('4.500đ', { exact: true })).toBeVisible(); const mon = p.getByRole('region', { name: 'Món vừa quét' })
+  await mon.getByRole('button', { name: /Thêm vào đơn/ }).click(); await expect(mon).toBeHidden()
+  await p.waitForTimeout(2500); await expect(mon).toBeHidden() // mã vẫn nằm trong khung thì không hiện lại
+  await expect(p.getByRole('button', { name: /Xem đơn \(1 món\) · 4.500đ/ })).toBeVisible()
   expect(ngoai).toEqual([])
   await b.close()
 })

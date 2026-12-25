@@ -11,15 +11,16 @@
   import KiemKho from './KiemKho.svelte'
   import NhapHang from './NhapHang.svelte'
   import Quet from './Quet.svelte'
+  import XacNhan from './XacNhan.svelte'
   const [goc, viec, id] = $derived(duong.phan)
   const sp = $derived(id ? hang.theoId.get(id) : undefined)
 </script>
-{#key duong.phan.join('/') + duong.hoi.get('ma')}
-  {#if goc === 'ban' && viec === 'quet'}<Quet kieu="ban" />
+<!-- Đổi kiểu quét không tắt mở lại camera -->
+{#key viec.startsWith('quet') ? 'quet' : duong.phan.join('/') + duong.hoi.get('ma')}
+  {#if viec.startsWith('quet')}<Quet kieu={goc === 'ban' ? 'ban' : viec === 'quet' ? 'nhap' : 'kiem'} />
+  {:else if goc === 'ban' && viec === 'xac-nhan'}<XacNhan />
   {:else if goc === 'ban' && viec === 'nhap'}<DonNhap />
   {:else if goc === 'hoa-don'}<ChiTietHoaDon id={viec} />
-  {:else if viec === 'quet'}<Quet kieu="nhap" />
-  {:else if viec === 'quet-kiem'}<Quet kieu="kiem" />
   {:else if viec === 'han'}<HanDung />
   {:else if viec === 'moi'}<FormHang ma={duong.hoi.get('ma') ?? ''} quet={duong.hoi.has('quet')} />
   {:else if sp && viec === 'sua'}<FormHang {sp} />

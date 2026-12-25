@@ -7,21 +7,26 @@ import { lamTron, thanhTien } from './tien'
 
 export interface Dong { san_pham: string; ten: string; don_vi: string; gia: number; so_luong: number; gia_cu?: number }
 export interface Nhap { id: string; phien: number; ten_goi: string }
-interface TrangThai { khoa: string; dong: Dong[]; nhap: Nhap | null; cho: boolean }
+export interface Them { giam_gia: number; ghi_chu: string; ten_khach: string; thanh_toan: 'tien_mat' | 'chuyen_khoan'; khach_dua: number }
+interface TrangThai { khoa: string; dong: Dong[]; nhap: Nhap | null; cho: boolean; them: Them }
+const themMoi = (): Them => ({ giam_gia: 0, ghi_chu: '', ten_khach: '', thanh_toan: 'tien_mat', khach_dua: 0 })
 export interface KetQuaBan { id: string; ma: string; tong_tien: number; cu: boolean }
-const moi = (): TrangThai => ({ khoa: taoKhoa(), dong: [], nhap: null, cho: false })
+const moi = (): TrangThai => ({ khoa: taoKhoa(), dong: [], nhap: null, cho: false, them: themMoi() })
 
 class Gio {
   t = $state<TrangThai>(moi())
   dangGui = $state(false)
-  cuoi = $state('') // món vừa thêm, để hiện to
-  tong = $derived(this.t.dong.reduce((s, d) => s + thanhTien(d.gia, d.so_luong), 0))
+  tienHang = $derived(this.t.dong.reduce((s, d) => s + thanhTien(d.gia, d.so_luong), 0))
+  /** Bỏ bớt món thì tiền giảm không được vượt tiền hàng. */
+  giam = $derived(Math.min(this.t.them.giam_gia, this.tienHang))
+  tong = $derived(this.tienHang - this.giam)
+  soLuong = $derived(new Map(this.t.dong.map((d) => [d.san_pham, d.so_luong])))
   /** Đã gửi mà chưa biết server lưu chưa: khoá sửa để gửi lại đúng nội dung cũ. */
   khoaSua = $derived(this.t.cho || this.dangGui)
 
   async napMay() {
     const b = await khoMay.doc<TrangThai>('gio')
-    if (b?.khoa && !this.t.dong.length) this.t = b
+    if (b?.khoa && !this.t.dong.length) this.t = { ...b, them: { ...themMoi(), ...b.them } }
   }
   luu() { return khoMay.ghi('gio', $state.snapshot(this.t)) }
   them(sp: SanPham, sl = 1) {
@@ -29,7 +34,6 @@ class Gio {
     const d = this.t.dong.find((x) => x.san_pham === sp.id)
     if (d) d.so_luong = lamTron(d.so_luong + sl)
     else this.t.dong.unshift({ san_pham: sp.id, ten: sp.ten, don_vi: sp.don_vi, gia: sp.gia_ban, so_luong: sl })
-    this.cuoi = sp.id
     this.luu()
     return true
   }
@@ -41,7 +45,8 @@ class Gio {
     if (d.so_luong <= 0) this.t.dong = this.t.dong.filter((x) => x !== d)
     this.luu()
   }
-  lamMoi() { this.t = moi(); this.cuoi = ''; return this.luu() }
+  suaThem(o: Partial<Them>) { if (this.khoaSua) return; Object.assign(this.t.them, o); this.luu() }
+  lamMoi() { this.t = moi(); return this.luu() }
 
   async ban(): Promise<KetQuaBan & { khac: boolean }> {
     this.dangGui = true
@@ -51,6 +56,7 @@ class Gio {
     try {
       const r = await goi<KetQuaBan>('ban', {
         khoa: this.t.khoa, dong: this.t.dong.map(({ san_pham, so_luong, gia }) => ({ san_pham, so_luong, gia })),
+        ...$state.snapshot(this.t.them), giam_gia: this.giam,
         ...(this.t.nhap ? { don_nhap: { id: this.t.nhap.id, phien: this.t.nhap.phien } } : {})
       })
       await this.lamMoi()
@@ -75,18 +81,17 @@ class Gio {
     this.dangGui = true
     try {
       const { khoa, nhap } = this.t
-      await goi('don-nhap', { khoa, ten_goi, dong: this.t.dong.map(({ gia_cu, ...d }) => d), ...(nhap ? { id: nhap.id, phien: nhap.phien } : {}) })
+      await goi('don-nhap', { khoa, ten_goi, them: $state.snapshot(this.t.them), dong: this.t.dong.map(({ gia_cu, ...d }) => d), ...(nhap ? { id: nhap.id, phien: nhap.phien } : {}) })
       await this.lamMoi()
     } finally { this.dangGui = false }
   }
   async moNhap(id: string, lay_lai = false) {
-    const r = await goi<Nhap & { dong: Dong[] }>(`don-nhap/${id}/mo`, { lay_lai })
+    const r = await goi<Nhap & { dong: Dong[]; them: Partial<Them> }>(`don-nhap/${id}/mo`, { lay_lai })
     const dong = r.dong.map((d) => {
       const sp = hang.theoId.get(d.san_pham)
       return sp && sp.gia_ban !== d.gia ? { ...d, gia_cu: sp.gia_ban } : d
     })
-    this.t = { khoa: taoKhoa(), dong, nhap: { id: r.id, phien: r.phien, ten_goi: r.ten_goi }, cho: false }
-    this.cuoi = ''
+    this.t = { khoa: taoKhoa(), dong, nhap: { id: r.id, phien: r.phien, ten_goi: r.ten_goi }, cho: false, them: { ...themMoi(), ...r.them } }
     await this.luu()
   }
 }

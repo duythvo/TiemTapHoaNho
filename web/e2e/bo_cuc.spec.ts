@@ -25,7 +25,7 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
       }
       for (let i = 0; i < nut.length; i++) for (let j = i + 1; j < nut.length; j++) {
         const a = nut[i], b = nut[j]
-        if (a.contains(b) || b.contains(a) || a.parentElement === b.parentElement && b.closest('.relative') && a.tagName === 'INPUT') continue
+        if (a.contains(b) || b.contains(a) || a.closest('.o-hang') && a.closest('.o-hang') === b.closest('.o-hang') || a.parentElement === b.parentElement && b.closest('.relative') && a.tagName === 'INPUT') continue
         if (a.closest('.cuon') !== b.closest('.cuon') || a.closest('.overflow-x-auto') !== b.closest('.overflow-x-auto') || !!a.closest('dialog') !== !!b.closest('dialog')) continue
         const x = a.getBoundingClientRect(), y = b.getBoundingClientRect()
         if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2) kq.push(`"${a.textContent?.trim().slice(0, 25)}" đè "${b.textContent?.trim().slice(0, 25)}"`)
@@ -37,8 +37,15 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
   await xem('01-ban-trong')
   await page.getByLabel('Tìm tên hàng').first().fill('nuoc giai khat'); await xem('02-ban-tim')
   await page.getByRole('button', { name: dai }).click(); await page.getByLabel('Thêm một').click(); await xem('03-gio')
+  await page.getByRole('button', { name: 'Xem đơn' }).click(); await xem('03b-xac-nhan')
+  await page.getByRole('button', { name: 'Chuyển khoản' }).click(); await xem('03c-chuyen-khoan'); await page.getByRole('button', { name: 'Tiền mặt' }).click()
   await page.getByLabel(/^Sửa giá/).click(); await xem('04-sua-gia'); await page.keyboard.press('Escape')
-  const M: [string, string][] = [['05-quet', 'ban/quet'], ['06-nhap', 'ban/nhap'], ['07-hang', 'hang'], ['08-ct', `hang/ct/${id}`], ['09-moi', 'hang/moi?ma=0123456789012'], ['10-nhap-hang', `hang/nhap/${id}`], ['11-kiem', `hang/kiem/${id}`], ['12-han', 'hang/han'], ['13-hoa-don', 'hoa-don'], ['14-ct-hd', `hoa-don/${hd.id}`], ['15-tong-quan', 'quan-ly'], ['16-ds', 'quan-ly/hang'], ['17-import', 'quan-ly/import'], ['18-sua', `hang/sua/${id}`]]
+  const [c] = await mc.ds('cai_dat'); await mc.me('PATCH', `/api/collections/cai_dat/records/${c.id}`, { bin: '970418', so_tk: '1234567890123456789', ten_tk: 'NGUYEN THI HOANG PHUONG THAO NGUYEN' })
+  await di(page, 'ban/quet'); await page.getByLabel('Gõ mã vạch').fill('8934563138165'); await page.getByRole('button', { name: 'Tìm', exact: true }).click(); await xem('05b-quet-thay')
+  await di(page, `hoa-don/${hd.id}`); await page.getByRole('button', { name: 'Mã QR chuyển khoản' }).click(); await xem('19-qr'); await page.keyboard.press('Escape')
+  await di(page, 'hoa-don'); await page.getByLabel('Bộ lọc').click(); await xem('20-loc'); await page.keyboard.press('Escape')
+  await di(page, 'hang'); await page.getByLabel('Xem dạng lưới').click(); await xem('21-hang-luoi'); await page.getByLabel('Xem dạng danh sách').click()
+  const M: [string, string][] = [['05-quet', 'ban/quet'], ['06-nhap', 'ban/nhap'], ['07-hang', 'hang'], ['08-ct', `hang/ct/${id}`], ['09-moi', 'hang/moi?ma=0123456789012'], ['10-nhap-hang', `hang/nhap/${id}`], ['11-kiem', `hang/kiem/${id}`], ['12-han', 'hang/han'], ['13-hoa-don', 'hoa-don'], ['14-ct-hd', `hoa-don/${hd.id}`], ['15-tong-quan', 'quan-ly'], ['16-ds', 'quan-ly/hang'], ['17-import', 'quan-ly/import'], ['22-ma-qr', 'quan-ly/qr'], ['18-sua', `hang/sua/${id}`]]
   for (const [ten, d] of M) { await di(page, d); await xem(ten) }
   // Dòng cuối danh sách phải cuộn tới được, không bị thanh tab che
   await di(page, 'hang'); await page.getByText('Tải lại', { exact: true }).waitFor()

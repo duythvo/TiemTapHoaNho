@@ -3,11 +3,15 @@
   import ShoppingCart from '@lucide/svelte/icons/shopping-cart'
   import Package from '@lucide/svelte/icons/package'
   import ReceiptText from '@lucide/svelte/icons/receipt-text'
+  import ScanBarcode from '@lucide/svelte/icons/scan-barcode'
+  import ChartColumn from '@lucide/svelte/icons/chart-column'
   import { Toaster } from 'svelte-sonner'
   import { useRegisterSW } from 'virtual:pwa-register/svelte'
   import ThanhTren from './chung/ThanhTren.svelte'
   import { giuDangNhap } from './lib/api'
-  import { duong, thay } from './lib/duong.svelte'
+  import MaQR from './chung/MaQR.svelte'
+  import { qr } from './lib/qr.svelte'
+  import { di, duong, thay } from './lib/duong.svelte'
   import { gio } from './lib/gio.svelte'
   import { hang } from './lib/hang.svelte'
   import { mang, phien } from './lib/mang.svelte'
@@ -20,7 +24,8 @@
 
   const { needRefresh, updateServiceWorker } = useRegisterSW()
   const tab = $derived(['ban', 'hang', 'hoa-don', 'quan-ly'].includes(duong.phan[0]) ? duong.phan[0] : 'ban')
-  const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, { id: 'hoa-don', ten: 'Hoá đơn', Icon: ReceiptText }]
+const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, null, { id: 'hoa-don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'quan-ly', ten: 'Quản lý', Icon: ChartColumn }]
+  const phu = $derived(duong.phan.length > 1 && tab !== 'quan-ly')
   let daMo = $state<Record<string, boolean>>({})
   $effect(() => { const t = tab; untrack(() => (daMo[t] = true)) }) // tab đã mở thì giữ nguyên bộ lọc và vị trí cuộn
 
@@ -55,20 +60,27 @@
         {#await import('./man/quan_ly/QuanLy.svelte') then m}<div class="absolute inset-0"><m.default /></div>
         {:catch}<p class="p-6 text-center">Cần có mạng để mở trang Quản lý.</p>{/await}
       {/if}
-      {#if duong.phan.length > 1 && tab !== 'quan-ly'}<div class="absolute inset-0 z-10 bg-nen"><LopPhu /></div>{/if}
+      {#if phu}<div class="absolute inset-0 z-10 bg-nen"><LopPhu /></div>{/if}
     </main>
-    {#if duong.phan.length < 2 && tab !== 'quan-ly'}
-      <nav class="grid shrink-0 grid-cols-3 border-t border-vien bg-white pb-[env(safe-area-inset-bottom)]" aria-label="Các mục chính">
-        {#each TAB as t (t.id)}
-          <button onclick={() => thay(t.id)} aria-current={tab === t.id ? 'page' : undefined}
-            class="flex min-h-16 flex-col items-center justify-center gap-0.5 text-base font-semibold {tab === t.id ? 'text-chinh' : 'text-mo'}">
-            <span class="relative rounded-full px-4 py-0.5 {tab === t.id ? 'bg-chinh-nhat' : ''}"><t.Icon />
-              {#if t.id === 'hang' && hang.soGanHan}<span class="absolute -top-1 right-0 min-w-5 rounded-full bg-loi px-1 text-center text-xs leading-5 text-white" aria-label="{hang.soGanHan} món gần hết hạn">{hang.soGanHan}</span>{/if}
-              {#if t.id === 'ban' && gio.t.dong.length}<span class="absolute -top-1 right-0 min-w-5 rounded-full bg-chinh px-1 text-center text-xs leading-5 text-white">{gio.t.dong.length}</span>{/if}
-            </span>{t.ten}
-          </button>
+    {#if !phu}
+      <nav class="relative z-10 grid shrink-0 grid-cols-5 border-t border-vien bg-white pb-[env(safe-area-inset-bottom)]" aria-label="Các mục chính">
+        {#each TAB as t (t?.id)}
+          {#if t}
+            <button onclick={() => thay(t.id)} aria-current={tab === t.id ? 'page' : undefined}
+              class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-sm font-medium {tab === t.id ? 'text-chinh' : 'text-mo'}">
+              <span class="relative px-3"><t.Icon size={22} />
+                {#if t.id === 'hang' && hang.soGanHan}<span class="absolute -top-1.5 right-0 min-w-4 rounded-full bg-loi px-1 text-center text-[10px] leading-4 font-bold text-white" aria-label="{hang.soGanHan} món gần hết hạn">{hang.soGanHan}</span>{/if}
+                {#if t.id === 'ban' && gio.t.dong.length}<span class="absolute -top-1.5 right-0 min-w-4 rounded-full bg-chinh px-1 text-center text-[10px] leading-4 font-bold text-white">{gio.t.dong.length}</span>{/if}
+              </span>{t.ten}
+            </button>
+          {:else}
+            <button class="flex flex-col items-center justify-end pb-1 text-sm font-semibold text-chinh" onclick={() => di(tab === 'hang' ? 'hang/quet' : 'ban/quet')} aria-label="Quét mã vạch">
+              <span class="-mt-6 flex size-14 items-center justify-center rounded-full border-4 border-white bg-chinh text-white shadow-md active:scale-95"><ScanBarcode size={28} /></span>Quét
+            </button>
+          {/if}
         {/each}
       </nav>
     {/if}
   {/if}
 </div>
+{#if qr.mo}<MaQR />{/if}

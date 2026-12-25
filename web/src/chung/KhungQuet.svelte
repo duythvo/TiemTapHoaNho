@@ -6,6 +6,7 @@
   let video: HTMLVideoElement, loi = $state(''), sanSang = $state(false), go = $state(''), coDen = $state(false), den = $state(false)
   let luong: MediaStream | null = null
   const moi = taoChongLap(1500)
+  let cuoi = ''
 
   $effect(() => {
     let dung = false, hen = 0
@@ -33,17 +34,17 @@
         const vong = async () => {
           if (dung) return
           const bat = performance.now()
-          if (!tamDung && video.readyState >= 2 && !document.hidden) {
+          if (video.readyState >= 2 && !document.hidden) {
             const W = video.videoWidth, H = video.videoHeight
             const w = W * 0.9, h = H * 0.5 // vùng khung ngắm
             vai.width = w; vai.height = h
             ve.drawImage(video, (W - w) / 2, (H - h) / 2, w, h, 0, 0, w, h)
             try {
               const [m] = await bo.detect(vai)
-              if (m && !dung && !tamDung) { const ma = chuanHoa(m.rawValue); if (moi(ma)) { bip(); onMa(ma) } }
+              if (m && !dung) { const ma = chuanHoa(m.rawValue); if (tamDung) { if (ma === cuoi) moi(ma) } else if (moi(ma)) { cuoi = ma; bip(); onMa(ma) } }
             } catch { /* khung hình lỗi, chờ khung sau */ }
           }
-          hen = window.setTimeout(vong, Math.max(0, 66 - (performance.now() - bat))) // tối đa 15 lần/giây
+          hen = window.setTimeout(vong, Math.max(0, 66 - (performance.now() - bat)) + (tamDung ? 200 : 0)) // tối đa 15 lần/giây
         }
         vong()
       } catch { if (!dung) loi = 'Chưa tải được bộ đọc mã. Bạn gõ mã ở dưới giúp.' }
