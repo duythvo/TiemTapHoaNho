@@ -141,6 +141,7 @@ function ban(tx, nguoi, b) {
     ct.set('ten', sp.getString('ten'))
     ct.set('don_vi', sp.getString('don_vi'))
     ct.set('gia', d.gia)
+    ct.set('gia_von', sp.getInt('gia_nhap'))
     ct.set('so_luong', d.soLuong)
     ct.set('thanh_tien', d.thanhTien)
     tx.save(ct)

@@ -104,3 +104,24 @@ test('thống kê theo ngày Việt Nam, bỏ đơn huỷ', async () => {
   expect((await m.me('GET', '/api/tiem/thong-ke?tu=2025-03-11&den=2025-03-11')).j.doanh_thu).toBe(2000)
   expect((await m.me('GET', '/api/tiem/thong-ke?tu=x&den=y')).s).toBe(400)
 })
+test('lãi theo giá nhập lúc bán, thu chi theo ngày', async () => {
+  const co = await m.themHang({ gia_nhap: 7000 }), khong = await m.themHang()
+  const r = await ban([{ san_pham: co, so_luong: 2, gia: 10000 }, { san_pham: khong, so_luong: 1, gia: 5000 }], { giam_gia: 1000, thanh_toan: 'chuyen_khoan' })
+  await m.goc('PATCH', `/api/collections/hoa_don/records/${r.j.id}`, { thoi_gian: '2024-05-10 05:00:00.000Z' })
+  await m.me('PATCH', `/api/collections/san_pham/records/${co}`, { gia_nhap: 9000 }) // đổi giá nhập không đổi lãi cũ
+  const T = '/api/collections/thu_chi/records', toi = (await m.ds('users', "username='me'"))[0].id, ba = (await m.ds('users', "username='ba'"))[0].id
+  const them = (o: object) => m.me('POST', T, { khoa: m.khoa(), loai: 'chi', so_tien: 300, nhom: 'Điện nước', ngay: '2024-05-10', nguoi_tao: toi, ...o })
+  const k = m.khoa(), mot = await them({ khoa: k }); expect(mot.s).toBe(200); expect((await them({ khoa: k })).s).toBe(400)
+  await them({ loai: 'thu', so_tien: 50 }); await them({ ngay: '2024-05-11', so_tien: 999 })
+  for (const o of [{ so_tien: 0 }, { so_tien: -5 }, { loai: 'no' }, { ngay: 'x' }, { nguoi_tao: ba }]) expect((await them(o)).s).toBe(400)
+  expect((await m.khach('GET', T)).j.items).toEqual([]); expect((await m.khach('DELETE', `${T}/${mot.j.id}`)).s).toBe(404)
+  const xem = async () => (await m.me('GET', '/api/tiem/thong-ke?tu=2024-05-10&den=2024-05-10')).j
+  expect(await xem()).toMatchObject({ doanh_thu: 24000, chuyen_khoan: 24000, lai: 5000, chua_gia_von: 5000, thu_khac: 50, chi: 300 })
+  expect((await m.ba('PATCH', `${T}/${mot.j.id}`, { so_tien: 400 })).s).toBe(200); expect((await xem()).chi).toBe(400)
+  expect((await m.ba('DELETE', `${T}/${mot.j.id}`)).s).toBe(204); expect((await xem()).chi).toBe(0)
+})
+test('xoá mềm trả lại mã vạch, đơn cũ còn nguyên', async () => {
+  const id = await m.themHang({ barcode: '8930000000017' }); await ban([{ san_pham: id, so_luong: 1, gia: 1000 }])
+  expect((await m.me('PATCH', `/api/collections/san_pham/records/${id}`, { da_xoa: true, dang_ban: false, barcode: '' })).s).toBe(200)
+  await m.themHang({ barcode: '8930000000017' }); expect(await m.ds('hoa_don_chi_tiet', `san_pham='${id}'`)).toHaveLength(1)
+})
