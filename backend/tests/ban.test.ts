@@ -48,14 +48,14 @@ test('huỷ một lần, cộng lại đủ, đơn cũ giữ giá cũ', async ()
 test('đơn nháp dùng chung, chỉ một máy bán được', async () => {
   const id = await m.themHang(), khoa = m.khoa()
   const dong = [{ san_pham: id, ten: 'A', so_luong: 1, gia: 15000 }]
-  const luu = (o: object) => m.me('POST', '/api/tiem/don-nhap', { khoa: m.khoa(), ten_goi: 'Cô Ba', dong, ...o })
+  const luu = (o: object) => m.me('POST', '/api/tiem/don-nhap', { khoa: m.khoa(), ten_goi: 'Cô Ba', dong, them: { giam_gia: 1000 }, ...o })
   await luu({ khoa }); const l = (await luu({ khoa })).j
   expect(await m.ds('don_nhap')).toHaveLength(1)
   const mo = (ai: 'me' | 'ba', b = {}) => m[ai]('POST', `/api/tiem/don-nhap/${l.id}/mo`, b)
   const cung = await Promise.all([mo('me'), mo('ba')])
   expect(cung.map((r) => r.s).sort()).toEqual([200, 409])
   const cu = cung.find((r) => r.s === 200)!.j
-  expect(cu.dong).toEqual(dong)
+  expect(cu.dong).toEqual(dong); expect(cu.them).toEqual({ giam_gia: 1000 })
   expect(cung.find((r) => r.s === 409)!.j.message).toContain('đang mở đơn này')
   const moi = (await mo('ba', { lay_lai: true })).j
   expect((await ban(dong, { don_nhap: { id: cu.id, phien: cu.phien } })).s).toBe(409)
@@ -70,6 +70,22 @@ test('đơn nháp dùng chung, chỉ một máy bán được', async () => {
   expect(await m.ds('don_nhap')).toHaveLength(0)
   expect((await ban(dong, { khoa: k, don_nhap: { id: cuoi.id, phien: cuoi.phien } })).j.id).toBe(hd.j.id)
   expect((await m.sp(id)).ton).toBe(-1)
+})
+test('giảm giá, tiền khách đưa, chuyển khoản, ghi chú', async () => {
+  const id = await m.themHang(), dong = [{ san_pham: id, so_luong: 2, gia: 45000 }]
+  const lay = async (o: object) => { const r = await ban(dong, o); return r.s === 200 ? (await m.me('GET', `/api/collections/hoa_don/records/${r.j.id}`)).j : r.s }
+  expect(await lay({ giam_gia: 5000, khach_dua: 100000, ten_khach: ' Cô Ba ', ghi_chu: 'mai trả vỏ' })).toMatchObject({ tien_hang: 90000, giam_gia: 5000, tong_tien: 85000, khach_dua: 100000, thanh_toan: 'tien_mat', ten_khach: 'Cô Ba', ghi_chu: 'mai trả vỏ' })
+  expect(await lay({ thanh_toan: 'chuyen_khoan', khach_dua: 100000 })).toMatchObject({ tong_tien: 90000, khach_dua: 0, thanh_toan: 'chuyen_khoan' })
+  expect(await lay({ giam_gia: 90000 })).toMatchObject({ tong_tien: 0 })
+  for (const o of [{ giam_gia: 90001 }, { giam_gia: -1 }, { giam_gia: 1.5 }, { khach_dua: 89999 }, { thanh_toan: 'the' }]) expect(await lay(o)).toBe(400)
+})
+test('cài đặt nhận tiền: một dòng, phải đăng nhập', async () => {
+  const D = '/api/collections/cai_dat/records'
+  const [c] = await m.ds('cai_dat')
+  expect((await m.me('PATCH', `${D}/${c.id}`, { bin: '970418', so_tk: '1234567890', ten_tk: 'NGUYEN VAN A' })).s).toBe(200)
+  expect((await m.me('PATCH', `${D}/${c.id}`, { so_tk: '12 34' })).s).toBe(400)
+  expect((await m.me('POST', D, {})).s).toBe(403); expect((await m.me('DELETE', `${D}/${c.id}`)).s).toBe(403)
+  expect((await m.khach('GET', D)).j.items).toEqual([]); expect((await m.khach('PATCH', `${D}/${c.id}`, { so_tk: '999999' })).s).toBe(404)
 })
 test('thống kê theo ngày Việt Nam, bỏ đơn huỷ', async () => {
   const id = await m.themHang()

@@ -20,6 +20,7 @@ function luu(tx, nguoi, b) {
   r.set('khoa', b.khoa)
   r.set('ten_goi', String(b.ten_goi || '').slice(0, 100))
   r.set('dong', b.dong)
+  r.set('them', b.them && typeof b.them === 'object' ? b.them : {})
   r.set('nguoi_giu', '')
   r.set('phien', r.getInt('phien') + 1)
   tx.save(r)
@@ -38,7 +39,7 @@ function mo(tx, nguoi, b, id) {
   r.set('nguoi_giu', nguoi)
   r.set('phien', r.getInt('phien') + 1)
   tx.save(r)
-  return { id: r.id, phien: r.getInt('phien'), ten_goi: r.getString('ten_goi'), dong: JSON.parse(r.getString('dong')) }
+  return { id: r.id, phien: r.getInt('phien'), ten_goi: r.getString('ten_goi'), dong: JSON.parse(r.getString('dong')), them: JSON.parse(r.getString('them') || '{}') || {} }
 }
 
 function xoa(tx, _nguoi, b, id) {
