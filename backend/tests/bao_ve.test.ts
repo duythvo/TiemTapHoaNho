@@ -18,8 +18,8 @@ test('không đổi được tồn trực tiếp, không ghi thẳng vào bảng
     await m.me('PATCH', `${SP}/${id}`, { [k]: 50 })
     expect((await m.sp(id)).ton, k).toBe(0)
   }
-  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1, don_vi: 'x', ton: 5 })).s).toBe(400)
-  const r = await m.me('POST', SP, { ten: 'x', gia_ban: 1, don_vi: 'x', 'ton+': 5 })
+  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1000, don_vi: 'x', ton: 5 })).s).toBe(400)
+  const r = await m.me('POST', SP, { ten: 'x', gia_ban: 1000, don_vi: 'x', 'ton+': 5 })
   if (r.s === 200) expect(r.j.ton).toBe(0)
   for (const b of ['hoa_don', 'hoa_don_chi_tiet', 'lich_su_kho', 'don_nhap', 'lan_import', 'users'])
     expect((await m.me('POST', `/api/collections/${b}/records`, {})).s, b).toBe(403)
@@ -27,8 +27,8 @@ test('không đổi được tồn trực tiếp, không ghi thẳng vào bảng
 })
 test('barcode không trùng, không có barcode thì thoải mái', async () => {
   await m.themHang({ barcode: '0893' }); await m.themHang(); await m.themHang()
-  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1, don_vi: 'x', barcode: '0893' })).s).toBe(400)
-  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1, don_vi: 'x', han_dung: '12/2026' })).s).toBe(400)
+  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1000, don_vi: 'x', barcode: '0893' })).s).toBe(400)
+  expect((await m.me('POST', SP, { ten: 'x', gia_ban: 1000, don_vi: 'x', han_dung: '12/2026' })).s).toBe(400)
 })
 test('qua tunnel thì không tới được trang quản trị', async () => {
   for (const h of [{ 'CF-Connecting-IP': '1.2.3.4' }, { 'X-Forwarded-For': '1.2.3.4' }] as Record<string, string>[]) {

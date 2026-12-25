@@ -56,3 +56,12 @@ test('import: thêm, cập nhật, gửi lại, lỗi thì không lưu gì', asy
   expect(await m.ds('san_pham', "ten='KhongLuu'")).toHaveLength(0)
   await khop(id)
 })
+test('giá bán phải cao hơn giá nhập, ở mọi đường ghi', async () => {
+  const SP = '/api/collections/san_pham/records', tao = (o: object) => m.me('POST', SP, { ten: 'Giá', gia_ban: 10000, don_vi: 'gói', ...o })
+  for (const o of [{ gia_nhap: 10000 }, { gia_nhap: 12000 }, { gia_ban: 15 }, { gia_nhap: 8 }]) expect((await tao(o)).s).toBe(400)
+  const r = await tao({ gia_nhap: 9000 }); expect(r.s).toBe(200); const sua = (o: object) => m.me('PATCH', `${SP}/${r.j.id}`, o)
+  expect((await sua({ gia_ban: 9000 })).j.message).toMatch('cao hơn giá nhập'); expect((await sua({ gia_nhap: 20000 })).s).toBe(400); expect((await sua({ gia_ban: 30000, gia_nhap: 20000 })).s).toBe(200)
+  await m.goc('PATCH', `${SP}/${r.j.id}`, { gia_ban: 30000 }); expect((await sua({ vi_tri: 'Kệ 1' })).s).toBe(200)
+  const im = (o: object) => m.me('POST', '/api/tiem/import', { khoa: m.khoa(), dong: [{ dong: 7, ten: 'Giá import', don_vi: 'x', gia_ban: 5000, ...o }] })
+  expect((await im({ gia_nhap: 6000 })).j.message).toMatch('Dòng 7'); expect((await im({ gia_nhap: 4000 })).s).toBe(200)
+})

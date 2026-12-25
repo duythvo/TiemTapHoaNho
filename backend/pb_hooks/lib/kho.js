@@ -192,6 +192,7 @@ function importHang(tx, nguoi, b) {
     sp.set('gia_ban', d.gia_ban)
     // Ô để trống thì giữ thông tin cũ
     if (d.gia_nhap != null) sp.set('gia_nhap', canTien(d.gia_nhap, o + 'giá nhập không hợp lệ'))
+    require(`${__hooks}/lib/gia.js`)(d.gia_ban, sp.getInt('gia_nhap'), o)
     if (d.muc_sap_het != null) sp.set('muc_sap_het', canSo(d.muc_sap_het, o + 'mức sắp hết không hợp lệ'))
     if (d.nhom) sp.set('nhom', String(d.nhom))
     if (d.vi_tri) sp.set('vi_tri', String(d.vi_tri))

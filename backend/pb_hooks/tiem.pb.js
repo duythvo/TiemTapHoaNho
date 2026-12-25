@@ -19,8 +19,17 @@ onRecordUpdateRequest((e) => {
   const goc = e.app
   goc.runInTransaction((tx) => {
     e.app = tx
-    e.record.set('ton', tx.findRecordById('san_pham', e.record.id).getFloat('ton'))
+    const cu = tx.findRecordById('san_pham', e.record.id)
+    e.record.set('ton', cu.getFloat('ton'))
+    // Chỉ soát khi đổi giá: món cũ lỡ sai giá vẫn thêm ảnh, ẩn, xoá được
+    const ban = e.record.getInt('gia_ban'), nhap = e.record.getInt('gia_nhap')
+    if (ban !== cu.getInt('gia_ban') || nhap !== cu.getInt('gia_nhap')) require(`${__hooks}/lib/gia.js`)(ban, nhap)
     e.next()
   })
   e.app = goc
+}, 'san_pham')
+onRecordCreateRequest((e) => {
+  const ban = e.record.getInt('gia_ban')
+  if (ban) require(`${__hooks}/lib/gia.js`)(ban, e.record.getInt('gia_nhap')) // thiếu giá thì để PocketBase báo
+  e.next()
 }, 'san_pham')
