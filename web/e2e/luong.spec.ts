@@ -149,7 +149,7 @@ test('chi tiết sản phẩm: sửa, xoá ảnh, giữ thứ máy khác sửa, 
 })
 test('thu chi: thêm, mất trả lời không ghi hai lần, sửa, xoá', async ({ page, mc }) => {
   const g = 'Điện ' + mc.khoa(); await vao(page, mc); await page.getByRole('button', { name: 'Quản lý', exact: true }).click(); await page.getByRole('button', { name: 'Thu chi' }).click()
-  await page.getByRole('button', { name: 'Thêm chi' }).click(); await page.getByLabel('Số tiền').fill('350.000'); await page.getByRole('button', { name: 'Điện nước' }).click(); await page.getByLabel('Ghi chú').fill(g)
+  await page.getByRole('button', { name: 'Thêm chi' }).click(); await page.getByLabel('Số tiền').fill('350.000'); await page.getByRole('button', { name: 'Điện nước' }).click(); await page.getByLabel('Ghi chú').fill(g); await page.getByLabel('Ngày', { exact: true }).fill('2025-01-05'); await page.getByLabel('Ngày', { exact: true }).blur(); await expect(page.getByRole('dialog')).toContainText('05/01/2025'); await page.getByLabel('Ngày', { exact: true }).fill(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)); await page.getByLabel('Ngày', { exact: true }).blur()
   await page.route('**/api/collections/thu_chi/records', async (r) => { await r.fetch(); await r.abort() }, { times: 1 })
   const luu = page.getByRole('dialog').getByRole('button', { name: 'Lưu' }); await luu.click(); await expect(page.getByText('Mất mạng, chưa lưu được')).toBeVisible()
   await expect(luu).toBeEnabled({ timeout: 15000 }); await luu.click(); await expect(page.getByText('Đã lưu khoản chi 350.000đ')).toBeVisible()

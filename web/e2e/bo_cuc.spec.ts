@@ -32,6 +32,7 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
         const x = a.getBoundingClientRect(), y = b.getBoundingClientRect()
         if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2) kq.push(`"${a.textContent?.trim().slice(0, 25)}" đè "${b.textContent?.trim().slice(0, 25)}"`)
       }
+      for (const e of document.querySelectorAll('.o-ngay')) if (thay(e) && e.scrollWidth > e.clientWidth) kq.push('ngày bị cắt chữ')
       return kq
     })
     expect.soft(loi, ten).toEqual([])
@@ -57,6 +58,7 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
   await di(page, 'quan-ly/qr'); await page.getByRole('button', { name: 'Sửa tài khoản' }).click(); await xem('29-sua-tk')
   await di(page, 'quan-ly/thu-chi'); await page.getByRole('button', { name: 'Thêm chi' }).click(); await xem('23-phieu-chi'); await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Chọn ngày' }).click(); await xem('25-thu-chi-ngay')
+  await di(page, 'quan-ly/bao-cao'); await page.getByRole('button', { name: 'Chọn ngày' }).last().click(); await xem('35-bao-cao-ngay')
   // Dòng cuối danh sách phải cuộn tới được, không bị thanh tab che
   await di(page, 'hang'); await page.getByText('Tải lại', { exact: true }).waitFor()
   for (let i = 0; i < 6; i++) { await page.evaluate(() => document.querySelectorAll('.cuon').forEach((e) => (e.scrollTop = e.scrollHeight))); await page.waitForTimeout(120) }

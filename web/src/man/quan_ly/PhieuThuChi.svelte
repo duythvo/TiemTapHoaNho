@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ClientResponseError, type RecordModel } from 'pocketbase'
   import HopThoai from '../../chung/HopThoai.svelte'
+  import ONgay from '../../chung/ONgay.svelte'
   import { chuLoi, mo, pb, taoKhoa } from '../../lib/api'
   import { hienNgay, homNay } from '../../lib/han'
   import { mang, phien } from '../../lib/mang.svelte'
@@ -38,7 +39,7 @@
       <div><label class="nhan" for="tc-tien">Số tiền</label><input id="tc-tien" class="o so text-center text-3xl font-bold" inputmode="numeric" autocomplete="off" autofocus bind:value={tien} />{#if n}<p class="so mt-1 text-center {loai === 'thu' ? 'text-chinh' : 'text-loi'}">{hienTien(n)}</p>{/if}</div>
       <div class="flex flex-wrap gap-2">{#each [...new Set([...NHOM[loai], nhom])] as x (x)}<button type="button" class="chip" aria-pressed={nhom === x} onclick={() => (nhom = x)}>{x}</button>{/each}</div>
       <div><label class="nhan" for="tc-ghi">Ghi chú</label><input id="tc-ghi" class="o" maxlength="500" placeholder="VD: tiền điện tháng 12" bind:value={ghiChu} /></div>
-      <div><label class="nhan" for="tc-ngay">Ngày</label><input id="tc-ngay" type="date" class="o" max={homNay()} required bind:value={ngay} /></div>
+      <div><label class="nhan" for="tc-ngay">Ngày</label><ONgay id="tc-ngay" giaTri={ngay} toiDa={homNay()} doi={(v) => (ngay = v)} /></div>
       <button class="nut-chinh w-full" disabled={!n || !ngay || gui || !mang.coMang || (!!cu && !coDoi)}>{gui ? 'Đang lưu…' : cu ? 'Lưu thay đổi' : 'Lưu'}</button>
       {#if cu}<button type="button" class="nut-loi w-full" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)}>Xoá</button>{/if}
     </form>
