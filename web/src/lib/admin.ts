@@ -22,6 +22,7 @@ export function vaoAdmin() { if (phien.nguoi?.la_admin && matchMedia('(min-width
 export const lucNao = (t: string) => (t ? `${hienGio(t)} ${hienNgay(ngayVN(t))}` : '')
 export const hienCo = (n: number) => (n < 1024 * 1024 ? `${hienSo(Math.max(1, Math.round(n / 1024)))} KB` : `${hienSo(Math.round((n / 1024 / 1024) * 10) / 10)} MB`)
 export const LOAI: Record<string, string> = { ban: 'Bán hàng', huy: 'Huỷ đơn', nhap: 'Nhập kho', kiem_kho: 'Kiểm kho', bo_hang: 'Bỏ hàng', tra_hang: 'Trả hàng', import: 'Nhập Excel', hang: 'Sửa hàng', nhom: 'Nhóm hàng', thu_chi: 'Thu chi', cai_dat: 'Ngân hàng', tai_khoan: 'Tài khoản', sao_luu: 'Sao lưu', dang_nhap: 'Đăng nhập' }
+export const MAU_LOAI = (l: string) => l === 'ban' ? 'm-don' : l === 'huy' ? 'm-loi' : l === 'thu_chi' ? 'm-thu' : ['tai_khoan', 'dang_nhap'].includes(l) ? 'm-nguoi' : ['cai_dat', 'sao_luu'].includes(l) ? 'm-he' : 'm-hang'
 export const NHOM_LOAI = [['', 'Tất cả'], ['ban,huy', 'Đơn hàng'], ['nhap,kiem_kho,bo_hang,tra_hang', 'Kho'], ['hang,nhom,import', 'Hàng hoá'], ['thu_chi', 'Thu chi'], ['cai_dat,tai_khoan,sao_luu', 'Hệ thống'], ['dang_nhap', 'Đăng nhập']] as const
 export const chuViec = (v: Viec) => v.loai === 'dang_nhap' ? 'Vào app' : v.loai === 'ban' || v.loai === 'huy' ? `${v.mo_ta} · ${hienTien(v.so)}` : ['nhap', 'kiem_kho', 'bo_hang', 'tra_hang'].includes(v.loai) ? `${v.mo_ta} (${v.loai === 'kiem_kho' ? (v.so ? 'lệch ' : 'khớp') : ''}${v.so || v.loai !== 'kiem_kho' ? (v.so > 0 ? '+' : '') + hienSo(v.so) : ''})` : v.mo_ta
 

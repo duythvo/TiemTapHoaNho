@@ -8,7 +8,6 @@
   import HopThoai from '../../chung/HopThoai.svelte'
   import { lucNao, type TaiKhoan } from '../../lib/admin'
   import { chuLoi, dangNhap, giuDangNhap, goi } from '../../lib/api'
-  import { hienNgay, ngayVN } from '../../lib/han'
   import { mang, phien } from '../../lib/mang.svelte'
   import { hienSo } from '../../lib/tien'
   import { toast } from '../../lib/toast'
@@ -32,8 +31,8 @@
 </script>
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3"><p class="text-mo">Ai cũng bán và sửa hàng được. Chỉ admin vào được trang quản trị này.</p><button class="nut-chinh" disabled={!mang.coMang} onclick={() => moForm()}><UserPlus size={20} />Thêm tài khoản</button></div>
-  <Bang ten="Tài khoản" cot={[{ ten: 'Tên' }, { ten: 'Tên đăng nhập' }, { ten: 'Quyền' }, { ten: 'Trạng thái' }, { ten: 'Dùng gần nhất' }, { ten: 'Việc đã làm', phai: true }, { ten: 'Ngày tạo' }, { ten: 'Thao tác', an: true }]} {ds} dv="tài khoản" rong="min-w-[70rem]">
-    {#snippet dong(x)}<tr><td class="font-semibold break-words">{x.name}{#if minh(x)}<span class="font-normal text-mo">{' (bạn)'}</span>{/if}</td><td class="break-all">{x.username}</td><td class="whitespace-nowrap">{x.la_admin ? 'Admin' : 'Nhân viên'}</td><td><span class="rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap {x.da_khoa ? 'bg-loi-nen text-loi' : 'bg-chinh-nhat text-chinh-dam'}">{x.da_khoa ? 'Đang khoá' : 'Đang dùng'}</span></td><td class="so whitespace-nowrap">{x.gan_nhat ? lucNao(x.gan_nhat) : 'Chưa làm gì'}</td><td class="so text-right">{hienSo(x.so_viec)}</td><td class="so whitespace-nowrap">{hienNgay(ngayVN(x.created))}</td>
+  <Bang ten="Tài khoản" cot={[{ ten: 'Tên' }, { ten: 'Tên đăng nhập' }, { ten: 'Quyền' }, { ten: 'Trạng thái' }, { ten: 'Dùng gần nhất' }, { ten: 'Việc đã làm', phai: true }, { ten: 'Thao tác', an: true }]} {ds} dv="tài khoản" rong="min-w-[60rem]">
+    {#snippet dong(x)}<tr><td class="font-semibold break-words"><span class="flex items-center gap-3"><span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--mn) font-bold text-(--md) ring-1 ring-(--m)/25" aria-hidden="true">{x.name.slice(0, 1).toUpperCase()}</span><span>{x.name}{#if minh(x)}<span class="font-normal text-mo">{' (bạn)'}</span>{/if}</span></span></td><td class="break-all">{x.username}</td><td><span class="nhan-mau {x.la_admin ? 'm-nguoi' : 'm-he'}">{x.la_admin ? 'Admin' : 'Nhân viên'}</span></td><td><span class="rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap {x.da_khoa ? 'bg-loi-nen text-loi' : 'bg-chinh-nhat text-chinh-dam'}">{x.da_khoa ? 'Đang khoá' : 'Đang dùng'}</span></td><td class="so whitespace-nowrap">{x.gan_nhat ? lucNao(x.gan_nhat) : 'Chưa làm gì'}</td><td class="so text-right">{hienSo(x.so_viec)}</td>
       <td class="py-1!"><span class="flex justify-end gap-2">{#if !minh(x)}{#if x.da_khoa}<button class="nut-phu min-h-10 whitespace-nowrap" disabled={gui || !mang.coMang} onclick={() => chay(() => goi('admin/tai-khoan/' + x.id, { da_khoa: false }), `Đã mở khoá ${x.username}`)}><LockOpen size={18} />Mở khoá</button>{:else}<button class="nut min-h-10 whitespace-nowrap text-mo" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'ra' })}><LogOut size={18} />Đăng xuất mọi máy</button><button class="nut-loi min-h-10 whitespace-nowrap" disabled={!mang.coMang} onclick={() => (hoi = { x, viec: 'khoa' })}><Lock size={18} />Khoá</button>{/if}{/if}<button class="nut-phu min-h-10 whitespace-nowrap" disabled={!mang.coMang} onclick={() => moForm(x)}><Pencil size={18} />Sửa</button></span></td></tr>{/snippet}</Bang>
 </div>
 {#if mo}<HopThoai tieuDe={mo.cu ? `Sửa tài khoản ${mo.cu.username}` : 'Thêm tài khoản'} giu={coDoi} onDong={() => (mo = null)}>

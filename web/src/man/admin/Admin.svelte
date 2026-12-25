@@ -29,10 +29,10 @@
   import TaiKhoan from './TaiKhoan.svelte'
   let { muc = '', hien }: { muc?: string; hien: boolean } = $props()
   // di: trang có ô nhập dở nên mở chồng lên, quay lại thì được hỏi trước khi bỏ
-  const MENU: { ten: string; o: { id: string; ten: string; Icon: Component; di?: string }[] }[] = [
-    { ten: 'Số liệu', o: [{ id: '', ten: 'Tổng quan', Icon: LayoutDashboard }, { id: 'don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'thu-chi', ten: 'Thu chi', Icon: ArrowLeftRight }] },
-    { ten: 'Hàng hoá', o: [{ id: 'hang', ten: 'Danh sách hàng', Icon: Package }, { id: 'nhom', ten: 'Nhóm hàng', Icon: Tags }, { id: 'excel', ten: 'Nhập từ Excel', Icon: FileSpreadsheet, di: 'quan-ly/import' }] },
-    { ten: 'Hệ thống', o: [{ id: 'tai-khoan', ten: 'Tài khoản', Icon: Users }, { id: 'nhat-ky', ten: 'Nhật ký', Icon: History }, { id: 'sao-luu', ten: 'Sao lưu', Icon: DatabaseBackup }, { id: 'he-thong', ten: 'Máy chủ', Icon: Activity }, { id: 'qr', ten: 'Ngân hàng, mã QR', Icon: Landmark, di: 'quan-ly/qr' }] }]
+  const MENU: { ten: string; o: { id: string; mau: string; ten: string; Icon: Component; di?: string }[] }[] = [
+    { ten: 'Số liệu', o: [{ id: '', mau: 'm-ban', ten: 'Tổng quan', Icon: LayoutDashboard }, { id: 'don', mau: 'm-don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'thu-chi', mau: 'm-thu', ten: 'Thu chi', Icon: ArrowLeftRight }] },
+    { ten: 'Hàng hoá', o: [{ id: 'hang', mau: 'm-hang', ten: 'Danh sách hàng', Icon: Package }, { id: 'nhom', mau: 'm-hang', ten: 'Nhóm hàng', Icon: Tags }, { id: 'excel', mau: 'm-hang', ten: 'Nhập từ Excel', Icon: FileSpreadsheet, di: 'quan-ly/import' }] },
+    { ten: 'Hệ thống', o: [{ id: 'tai-khoan', mau: 'm-nguoi', ten: 'Tài khoản', Icon: Users }, { id: 'nhat-ky', mau: 'm-don', ten: 'Nhật ký', Icon: History }, { id: 'sao-luu', mau: 'm-ban', ten: 'Sao lưu', Icon: DatabaseBackup }, { id: 'he-thong', mau: 'm-he', ten: 'Máy chủ', Icon: Activity }, { id: 'qr', mau: 'm-lai', ten: 'Ngân hàng, mã QR', Icon: Landmark, di: 'quan-ly/qr' }] }]
   const dang = $derived(MENU.flatMap((n) => n.o).find((x) => !x.di && x.id === muc) ?? MENU[0].o[0])
   let tk = $state.raw<TK[]>([]), loiTk = $state(''), hoi = $state(false), thanh: HTMLElement
   async function taiTk() { loiTk = ''; try { tk = (await layAdmin<{ ds: TK[] }>('tai-khoan')).ds } catch (e) { loiTk = chuLoi(e) } }
@@ -45,12 +45,12 @@
   <nav bind:this={thanh} aria-label="Quản trị" class="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-vien bg-white p-2 lg:w-60 lg:flex-col lg:items-stretch lg:overflow-x-visible lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3">
     <div class="hidden items-center gap-3 px-2 pt-1 pb-3 lg:flex"><span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-chinh text-white"><Store size={22} /></span><div><p class="font-bold">Tiệm tạp hoá</p><p class="text-sm text-mo">Trang quản trị</p></div></div>
     {#each MENU as n (n.ten)}<p class="mt-3 mb-1 hidden px-3 text-sm font-medium text-mo lg:block">{n.ten}</p>
-      {#each n.o as x (x.id)}<button class="flex min-h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-left font-medium whitespace-nowrap {dang === x ? 'bg-chinh-nhat text-chinh-dam' : 'hover:bg-stone-100'}" aria-current={dang === x ? 'page' : undefined} onclick={() => { if (dang !== x) di(x.di ?? (x.id ? 'admin/' + x.id : 'admin')) }}><x.Icon size={20} class="shrink-0" />{x.ten}</button>{/each}{/each}
+      {#each n.o as x (x.id)}<button class="flex min-h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-left font-medium whitespace-nowrap {x.mau} {dang === x ? 'bg-(--mn) font-semibold text-(--md)' : 'hover:bg-stone-100'}" aria-current={dang === x ? 'page' : undefined} onclick={() => { if (dang !== x) di(x.di ?? (x.id ? 'admin/' + x.id : 'admin')) }}><x.Icon size={20} class="shrink-0 text-(--m)" />{x.ten}</button>{/each}{/each}
     <div class="flex shrink-0 gap-1 lg:mt-auto lg:flex-col lg:border-t lg:border-vien lg:pt-3">
       <button class="flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium whitespace-nowrap text-chinh hover:bg-stone-100" onclick={() => di('ban')}><Store size={20} class="shrink-0" />Vào app bán hàng</button>
       <button class="flex min-h-10 items-center gap-3 rounded-xl px-3 font-medium whitespace-nowrap text-mo hover:bg-stone-100" onclick={() => (hoi = true)}><LogOut size={20} class="shrink-0" />Đăng xuất</button></div>
   </nav>
-    <div class="cuon min-h-0 flex-1"><div class="mx-auto max-w-[100rem] p-3 lg:p-6"><h1 class="mb-4 text-2xl font-bold">{dang.ten}</h1>
+    <div class="cuon min-h-0 flex-1"><div class="mx-auto max-w-[100rem] p-3 lg:p-6 {dang.mau}"><div class="mb-4 flex items-center gap-3"><span class="o-icon"><dang.Icon size={22} /></span><h1 class="text-2xl font-bold">{dang.ten}</h1></div>
       {#if dang.id === ''}<BangDieuKhien {hien} {ten} />
       {:else if dang.id === 'don'}<DonHang {hien} {tk} />
       {:else if dang.id === 'hang'}<DanhSachHang />

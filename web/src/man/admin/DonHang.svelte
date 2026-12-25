@@ -52,7 +52,7 @@
     {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
     {:else if !kq}<Skeleton dong={6} />
     {:else}<Bang ten="Đơn hàng" cot={COT} ds={kq.ds} tong={kq.tong} bind:trang bind:moi {dang} dv="đơn" rong="min-w-[56rem]" trong="Không có đơn nào khớp">
-      {#snippet dong(h)}<tr><td class="p-0!"><button class="so min-h-12 w-full p-3 text-left font-semibold whitespace-nowrap text-chinh" onclick={() => di(`hoa-don/${h.id}`)}>{h.ma}</button></td><td class="so whitespace-nowrap">{lucNao(h.thoi_gian)}</td><td class="break-words">{h.ten_khach || 'Khách lẻ'}</td><td>{h.expand?.nguoi_ban?.name ?? ''}</td><td class="whitespace-nowrap">{h.thanh_toan === 'chuyen_khoan' ? 'Chuyển khoản' : 'Tiền mặt'}</td>
+      {#snippet dong(h)}<tr><td class="p-0!"><button class="so min-h-12 w-full p-3 text-left font-semibold whitespace-nowrap text-chinh" onclick={() => di(`hoa-don/${h.id}`)}>{h.ma}</button></td><td class="so whitespace-nowrap">{lucNao(h.thoi_gian)}</td><td class="break-words">{h.ten_khach || 'Khách lẻ'}</td><td>{h.expand?.nguoi_ban?.name ?? ''}</td><td><span class="nhan-mau {h.thanh_toan === 'chuyen_khoan' ? 'm-lai' : 'm-hang'}">{h.thanh_toan === 'chuyen_khoan' ? 'Chuyển khoản' : 'Tiền mặt'}</span></td>
         <td><span class="rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap {h.trang_thai === 'da_huy' ? 'bg-loi-nen text-loi' : 'bg-chinh-nhat text-chinh-dam'}">{h.trang_thai === 'da_huy' ? 'Đã huỷ' : 'Hoàn tất'}</span></td><td class="so text-right font-semibold whitespace-nowrap {h.trang_thai === 'da_huy' ? 'text-mo line-through' : ''}">{hienTien(h.tong_tien)}</td></tr>{/snippet}</Bang>{/if}
   {/if}
 </div>

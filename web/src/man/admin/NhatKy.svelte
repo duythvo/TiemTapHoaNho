@@ -3,7 +3,7 @@
   import Bang from '../../chung/Bang.svelte'
   import ChonNgay from '../../chung/ChonNgay.svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
-  import { chuViec, layAdmin, LOAI, lucNao, NHOM_LOAI, type TaiKhoan, type Viec } from '../../lib/admin'
+  import { chuViec, layAdmin, LOAI, lucNao, MAU_LOAI, NHOM_LOAI, type TaiKhoan, type Viec } from '../../lib/admin'
   import { chuLoi, laLoiMang } from '../../lib/api'
   import { di } from '../../lib/duong.svelte'
   import { congNgay, homNay } from '../../lib/han'
@@ -23,5 +23,5 @@
   {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
   {:else if !kq}<Skeleton dong={6} />
   {:else}<Bang ten="Nhật ký" cot={[{ ten: 'Lúc' }, { ten: 'Ai' }, { ten: 'Loại' }, { ten: 'Việc' }]} ds={kq.ds} tong={kq.tong} bind:trang bind:moi {dang} dv="việc" rong="min-w-[44rem]" trong="Không có việc nào khớp">
-    {#snippet dong(v)}<tr class="align-top"><td class="so whitespace-nowrap text-mo">{lucNao(v.luc)}</td><td class="font-medium whitespace-nowrap">{ten(v.nguoi)}</td><td class="whitespace-nowrap text-mo">{LOAI[v.loai] ?? v.loai}</td><td class="w-full break-words">{#if v.lien}<button class="text-left font-medium break-words text-chinh" onclick={() => di(v.lien)}>{chuViec(v)}</button>{:else}{chuViec(v)}{/if}</td></tr>{/snippet}</Bang>{/if}
+    {#snippet dong(v)}<tr class="align-top"><td class="so whitespace-nowrap text-mo">{lucNao(v.luc)}</td><td class="font-medium whitespace-nowrap">{ten(v.nguoi)}</td><td><span class="nhan-mau {MAU_LOAI(v.loai)}">{LOAI[v.loai] ?? v.loai}</span></td><td class="w-full break-words">{#if v.lien}<button class="text-left font-medium break-words text-chinh" onclick={() => di(v.lien)}>{chuViec(v)}</button>{:else}{chuViec(v)}{/if}</td></tr>{/snippet}</Bang>{/if}
 </div>

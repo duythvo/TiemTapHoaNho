@@ -32,7 +32,21 @@
   select.o { appearance: none; padding-right: 2.2rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7rem center / 1.2rem; }
   .the { @apply rounded-2xl border border-vien bg-white; }
   .bang { @apply w-full text-left text-base; }
-  .bang thead { @apply border-b border-vien bg-stone-50 text-mo; }
+  /* Trang quản trị: mỗi loại số liệu một màu, dùng giống nhau ở menu, khung, biểu đồ, bảng. Đỏ, vàng để dành cho cảnh báo.
+     --m: màu đậm cho icon và cột; --mn: nền nhạt; --md: chữ trên nền nhạt */
+  .m-ban { --m: #15803d; --mn: #ecfdf3; --md: #166534; }
+  .m-don { --m: #2563eb; --mn: #eff5ff; --md: #1e40af; }
+  .m-lai { --m: #7c3aed; --mn: #f5f1ff; --md: #5b21b6; }
+  .m-hang { --m: #0891b2; --mn: #ebfbfe; --md: #155e75; }
+  .m-thu { --m: #c2410c; --mn: #fff5ec; --md: #9a3412; }
+  .m-nguoi { --m: #c026d3; --mn: #fdf2ff; --md: #86198f; }
+  .m-he { --m: #475569; --mn: #f1f5f9; --md: #334155; }
+  .m-loi { --m: #b91c1c; --mn: #fef2f2; --md: #991b1b; }
+  .m-canh { --m: #b45309; --mn: #fffaeb; --md: #92400e; }
+  .o-icon { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-white; background: var(--m); }
+  .the-mau { @apply rounded-2xl border; background: var(--mn); border-color: color-mix(in srgb, var(--m) 22%, white); }
+  .nhan-mau { @apply inline-block rounded px-2 py-0.5 text-sm font-medium whitespace-nowrap; background: color-mix(in srgb, var(--m) 13%, white); color: var(--md); }
+  .bang thead, .dau-bang { @apply border-b border-vien; background: var(--mn, #fafaf9); color: var(--md, var(--color-mo)); }
   .bang th { @apply p-3 font-semibold whitespace-nowrap; }
   .bang td { @apply p-3; }
   .bang tbody tr:not(:first-child) { @apply border-t border-vien; }

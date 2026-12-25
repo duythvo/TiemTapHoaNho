@@ -5,6 +5,7 @@
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
+  import Scale from '@lucide/svelte/icons/scale'
   import ShoppingCart from '@lucide/svelte/icons/shopping-cart'
   import Bang from '../../chung/Bang.svelte'
   import ChonNgay from '../../chung/ChonNgay.svelte'
@@ -50,8 +51,9 @@
   {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
   {:else if !tk}<Skeleton dong={4} />
   {:else}
-    <div class="the p-3 {bang ? 'max-w-xl' : ''}"><div class="grid grid-cols-2 gap-3"><div><p class="text-mo">Tổng thu</p><p class="so text-xl font-bold break-words text-chinh">{hienTien(thu)}</p></div><div><p class="text-mo">Tổng chi</p><p class="so text-xl font-bold break-words text-loi">{hienTien(tk.chi)}</p></div></div>
-      <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-vien pt-2"><span>Thu trừ chi</span><span class="so text-2xl font-extrabold {con < 0 ? 'text-loi' : ''}">{hienTien(con)}</span></div></div>
+    {#if bang}<div class="grid gap-3 sm:grid-cols-3">{#each [['m-ban', ArrowDownLeft, 'Tổng thu', thu], ['m-loi', ArrowUpRight, 'Tổng chi', tk.chi], ['m-thu', Scale, 'Thu trừ chi', con]] as const as [mau, Icon, t, so] (t)}<div class="the-mau p-4 {mau}"><div class="flex items-start justify-between gap-2"><p class="font-medium text-(--md)">{t}</p><span class="o-icon size-9"><Icon size={18} /></span></div><p class="so mt-1 text-2xl font-extrabold break-words {so < 0 ? 'text-loi' : ''}">{hienTien(so)}</p></div>{/each}</div>
+    {:else}<div class="the p-3"><div class="grid grid-cols-2 gap-3"><div><p class="text-mo">Tổng thu</p><p class="so text-xl font-bold break-words text-chinh">{hienTien(thu)}</p></div><div><p class="text-mo">Tổng chi</p><p class="so text-xl font-bold break-words text-loi">{hienTien(tk.chi)}</p></div></div>
+      <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-vien pt-2"><span>Thu trừ chi</span><span class="so text-2xl font-extrabold {con < 0 ? 'text-loi' : ''}">{hienTien(con)}</span></div></div>{/if}
     <div class="grid grid-cols-2 gap-2 {bang ? 'max-w-xl' : ''}"><button class="nut border border-chinh bg-white text-chinh" disabled={!mang.coMang} onclick={() => (mo_ = { loai: 'thu' })}><ArrowDownLeft size={20} />Thêm thu</button><button class="nut-loi" disabled={!mang.coMang} onclick={() => (mo_ = { loai: 'chi' })}><ArrowUpRight size={20} />Thêm chi</button></div>
     <div class="flex gap-2">{#each [['', 'Tất cả'], ['thu', 'Thu'], ['chi', 'Chi']] as const as [id, ten] (id)}<button class="chip" aria-pressed={loc === id} onclick={() => (loc = id)}>{ten}</button>{/each}</div>
     {#if bang}<Bang ten="Thu chi" cot={[{ ten: 'Ngày' }, { ten: 'Loại' }, { ten: 'Khoản' }, { ten: 'Ghi chú' }, { ten: 'Người ghi' }, { ten: 'Số tiền', phai: true }]} ds={dong_} bind:trang dv="khoản" rong="min-w-[48rem]" trong="Khoảng này chưa có khoản nào">

@@ -10,7 +10,7 @@
   {#each truc as t (t)}<div class="absolute right-0 left-14 border-t border-vien" style:bottom="{1.5 + (t / dinh) * 11.5}rem"><span class="so absolute right-full -translate-y-1/2 pr-2 text-xs whitespace-nowrap text-mo">{tienGon(t)}</span></div>{/each}
   <div class="relative flex h-full gap-0.5" role="group" aria-label={ten} onpointerleave={() => (xem = null)}>
     {#each ds as d, i (d.day)}<div class="relative flex h-full flex-1 flex-col justify-end" role="img" aria-label="{d.day}: {hienTien(d.tien)}, {d.so_don} đơn" onpointerenter={() => (xem = i)} onpointerdown={() => (xem = i)}>
-      <div class="mx-auto w-full max-w-6 rounded-t {xem === i ? 'bg-chinh-dam' : 'bg-chinh'}" style:height="{(d.tien / dinh) * 11.5}rem"></div>
+      <div class="mx-auto w-full max-w-6 rounded-t" style:background="var({xem === i ? '--md' : '--m'})" style:height="{(d.tien / dinh) * 11.5}rem"></div>
       <span class="so h-6 text-center text-xs leading-6 whitespace-nowrap text-mo">{i % thua === 0 ? d.nhan : ''}</span>
       {#if xem === i}<div class="so pointer-events-none absolute top-0 z-10 rounded-lg border border-vien bg-white px-3 py-2 text-sm whitespace-nowrap shadow-md {i < ds.length / 2 ? 'left-full' : 'right-full'}"><p class="text-mo">{d.day}</p><p class="font-bold">{hienTien(d.tien)}</p><p class="text-mo">{hienSo(d.so_don)} đơn</p></div>{/if}</div>{/each}
   </div>
