@@ -353,4 +353,11 @@ Bước này không có trong bảng ban đầu. Nên làm ngay sau Bước 5 đ
 - Màu chính xanh lá.
 - Repo public: không commit mật khẩu, token, dữ liệu, file Excel, tên miền thật.
 
+## Đổi giao diện (2026-12-25)
+
+- Nút Quét nằm giữa thanh dưới. Quét bán thì hiện món, bấm xác nhận mới vào đơn.
+- Chữ và khung còn 80%; riêng ô nhập giữ 16px để iPhone không tự phóng to.
+- Luồng bán: lưới ảnh, rồi trang Xác nhận đơn (giảm giá, tiền thối, tên khách, ghi chú, tiền mặt/chuyển khoản). Không có giao hàng.
+- Mã VietQR kèm số tiền tạo ngay trong app, không gọi img.vietqr.io. Ảnh QR tự tải lên dùng dự phòng.
+
 Còn thiếu: file Excel thật của tiệm, cần trước Bước 5.
