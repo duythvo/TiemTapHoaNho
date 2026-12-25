@@ -5,6 +5,7 @@ routerAdd('POST', '/api/tiem/xu-ly-han', (e) => require(`${__hooks}/lib/chay.js`
 routerAdd('POST', '/api/tiem/ban', (e) => require(`${__hooks}/lib/chay.js`)(e, 'kho', 'ban'), $apis.requireAuth('users'))
 routerAdd('POST', '/api/tiem/huy/{id}', (e) => require(`${__hooks}/lib/chay.js`)(e, 'kho', 'huy'), $apis.requireAuth('users'))
 routerAdd('POST', '/api/tiem/import', (e) => require(`${__hooks}/lib/chay.js`)(e, 'kho', 'importHang'), $apis.requireAuth('users'))
+routerAdd('POST', '/api/tiem/nhom', (e) => require(`${__hooks}/lib/chay.js`)(e, 'nhom', 'luu'), $apis.requireAuth('users'))
 routerAdd('POST', '/api/tiem/don-nhap', (e) => require(`${__hooks}/lib/chay.js`)(e, 'don_nhap', 'luu'), $apis.requireAuth('users'))
 routerAdd('POST', '/api/tiem/don-nhap/{id}/mo', (e) => require(`${__hooks}/lib/chay.js`)(e, 'don_nhap', 'mo'), $apis.requireAuth('users'))
 routerAdd('POST', '/api/tiem/don-nhap/{id}/xoa', (e) => require(`${__hooks}/lib/chay.js`)(e, 'don_nhap', 'xoa'), $apis.requireAuth('users'))
