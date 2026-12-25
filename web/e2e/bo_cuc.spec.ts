@@ -46,6 +46,7 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
   await di(page, `hoa-don/${hd.id}`); await page.getByRole('button', { name: 'Mã QR chuyển khoản' }).click(); await xem('19-qr'); await page.keyboard.press('Escape')
   await di(page, 'hoa-don'); await page.getByLabel('Bộ lọc').click(); await xem('20-loc'); await page.keyboard.press('Escape')
   await di(page, 'hang'); await page.getByLabel('Xem dạng lưới').click(); await xem('21-hang-luoi'); await page.getByLabel('Xem dạng danh sách').click()
+  await di(page, 'hoa-don'); await page.getByRole('button', { name: /^Đơn nháp ?\d*$/ }).click(); await xem('24-tab-nhap'); await page.getByRole('button', { name: 'Tất cả' }).first().click()
   const M: [string, string][] = [['05-quet', 'ban/quet'], ['06-nhap', 'ban/nhap'], ['07-hang', 'hang'], ['08-ct', `hang/ct/${id}`], ['09-moi', 'hang/moi?ma=0123456789012'], ['10-nhap-hang', `hang/nhap/${id}`], ['11-kiem', `hang/kiem/${id}`], ['12-han', 'hang/han'], ['13-hoa-don', 'hoa-don'], ['14-ct-hd', `hoa-don/${hd.id}`], ['15-quan-ly', 'quan-ly'], ['15b-bao-cao', 'quan-ly/bao-cao'], ['15c-thu-chi', 'quan-ly/thu-chi'], ['16-ds', 'quan-ly/hang'], ['17-import', 'quan-ly/import'], ['22-ma-qr', 'quan-ly/qr'], ['18-lich-su', `hang/lich-su/${id}`]]
   const toi = (await mc.ds('users', "username='me'"))[0].id, nay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
   await mc.me('POST', '/api/collections/thu_chi/records', { khoa: mc.khoa(), loai: 'chi', so_tien: 9999999999, nhom: 'Nhập hàng', ghi_chu: dai, ngay: nay, nguoi_tao: toi })

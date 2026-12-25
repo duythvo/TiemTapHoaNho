@@ -47,7 +47,6 @@ test('nháp lưu ở máy mẹ, ba mở bán được', async ({ page, browser, 
   await mc.me('PATCH', `/api/collections/san_pham/records/${id}`, { gia_ban: 16000 })
   const p2 = await (await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage()
   await vao(p2, mc, 'ba'); await p2.getByRole('button', { name: /Đơn nháp/ }).click(); await p2.getByText(goi).click()
-  if (!p2.url().includes('xac-nhan')) await p2.getByRole('button', { name: 'Xem đơn' }).click()
   await expect(p2.getByText('Giá bây giờ là 16.000đ')).toBeVisible(); await p2.getByRole('button', { name: 'Lấy giá mới' }).click()
   await page.getByRole('button', { name: /Đơn nháp/ }).click(); await page.getByText(goi).click()
   await expect(page.getByText('Ba đang mở đơn này')).toBeVisible()
@@ -159,4 +158,20 @@ test('chi tiết đơn: lịch sử, in, bán lại', async ({ page, mc }) => {
   await expect(ls).toContainText(/Bán hàng.*Mẹ/); await expect(ls).toContainText(/Huỷ đơn.*Ba/)
   await page.emulateMedia({ media: 'print' }); await expect(page.locator('.phieu-in')).toContainText('24.000đ'); await expect(page.locator('.phieu-in')).toBeVisible(); await expect(page.locator('#app')).toBeHidden(); await page.emulateMedia({ media: 'screen' })
   await page.getByLabel('Bán lại đơn này').click(); await expect(page.getByText('Xác nhận đơn')).toBeVisible(); await expect(page.getByText('Tiền hàng (1 món)')).toBeVisible(); await expect(page.getByText('24.000đ').last()).toBeVisible()
+})
+test('đơn nháp trong Đơn hàng: tải dần, tìm, thêm món, thanh toán', async ({ page, mc }) => {
+  const k = mc.khoa(), n = 'Nháp tab ' + k, id = await mc.themHang({ ten: n, gia_ban: 10000 }), goi = 'Khách ' + k
+  const luu = (ten_goi: string) => mc.ba('POST', '/api/tiem/don-nhap', { khoa: mc.khoa(), ten_goi, dong: [{ san_pham: id, ten: n, don_vi: 'gói', so_luong: 2, gia: 10000 }], them: { giam_gia: 1000 } })
+  await luu(goi); for (let i = 0; i < 34; i++) await luu(`Đợt ${k} số ${i}.`)
+  await vao(page, mc); await page.getByRole('button', { name: 'Đơn hàng' }).click(); await page.getByRole('button', { name: /^Đơn nháp ?\d*$/ }).click()
+  await expect(page.getByText(`Đợt ${k} số 33.`)).toBeVisible(); await expect(page.getByText(goi, { exact: true })).toHaveCount(0) // trang đầu chỉ có 30
+  await expect(async () => { await page.evaluate(() => document.querySelectorAll('.cuon').forEach((e) => (e.scrollTop = e.scrollHeight))); await expect(page.getByText(goi, { exact: true })).toHaveCount(1, { timeout: 500 }) }).toPass()
+  for (let i = 0; i < 34; i++) await expect(page.getByText(`Đợt ${k} số ${i}.`)).toHaveCount(1)
+  const tim = page.getByLabel('Tìm tên gọi'); await tim.fill(n); await expect(page.getByText(`Đợt ${k} số 33.`)).toBeVisible(); await tim.fill(goi)
+  const the = page.locator('.the', { hasText: goi }); await expect(page.getByRole('button', { name: 'Thanh toán' })).toHaveCount(1); await expect(the).toContainText('19.000đ')
+  await the.getByRole('button', { name: 'Thêm món' }).click(); await expect(page.getByRole('button', { name: 'Xem đơn' })).toContainText('19.000đ')
+  await di(page, 'hoa-don'); await page.getByRole('button', { name: 'Thanh toán' }).click();
+  await expect(page.getByText('Xác nhận đơn')).toBeVisible(); await page.getByRole('button', { name: 'Bán nhanh' }).click(); await expect(page.getByText(/Đã lưu HD/)).toBeVisible()
+  expect(await mc.ds('don_nhap', `ten_goi='${goi}'`)).toHaveLength(0); expect(await mc.ds('hoa_don_chi_tiet', `san_pham='${id}'`)).toHaveLength(1)
+  await page.getByRole('button', { name: 'Đơn hàng' }).click(); await expect(page.getByText('Không có đơn nháp nào khớp')).toBeVisible()
 })

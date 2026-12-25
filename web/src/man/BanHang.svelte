@@ -12,24 +12,22 @@
   import OHang from '../chung/OHang.svelte'
   import OTim from '../chung/OTim.svelte'
   import SuaSo from '../chung/SuaSo.svelte'
-  import { chuLoi, mo, pb } from '../lib/api'
+  import { chuLoi } from '../lib/api'
   import { di } from '../lib/duong.svelte'
   import { gio } from '../lib/gio.svelte'
   import { hang } from '../lib/hang.svelte'
   import { LOC_TRONG, locHang, type SanPham } from '../lib/loc'
   import { ngheMayQuet } from '../lib/may_quet'
+  import { demNhap, nhap } from '../lib/nhap.svelte'
   import { hienQR } from '../lib/qr.svelte'
   import { hienTien } from '../lib/tien'
   import { toast } from '../lib/toast'
   let { hien }: { hien: boolean } = $props()
 
-  let chu = $state(''), nhom = $state(''), so = $state(30), hoiXoa = $state(false), soNhap = $state(0), sua = $state<SanPham | null>(null), dangTai = $state(false)
+  let chu = $state(''), nhom = $state(''), so = $state(30), hoiXoa = $state(false), sua = $state<SanPham | null>(null), dangTai = $state(false)
   const kq = $derived(locHang(hang.ds, { ...LOC_TRONG, chu, nhom }))
   $effect(() => { void [chu, nhom]; so = 30 })
 
-  async function demNhap() {
-    try { soNhap = (await pb.collection('don_nhap').getList(1, 1, { fields: 'id', ...mo })).totalItems } catch { /* giữ số cũ */ }
-  }
   $effect(() => {
     if (!hien) return
     untrack(demNhap)
@@ -58,7 +56,7 @@
     <div class="flex items-center"><h1 class="flex-1 truncate pl-1 text-xl font-bold">Bán hàng</h1>
       <button class="nut-tron" onclick={tai} disabled={dangTai} aria-label="Tải lại giá"><RefreshCw size={22} class={dangTai ? 'animate-spin' : ''} /></button>
       <button class="nut-tron" onclick={() => hienQR(gio.tong)} aria-label="Mã QR nhận tiền"><QrCode size={22} /></button>
-      <button class="nut-tron relative" onclick={() => di('ban/nhap')} aria-label="Đơn nháp ({soNhap})"><NotepadText size={22} />{#if soNhap}<span class="absolute top-1 right-0.5 min-w-4 rounded-full bg-loi px-1 text-center text-[10px] leading-4 font-bold text-white">{soNhap}</span>{/if}</button>
+      <button class="nut-tron relative" onclick={() => di('ban/nhap')} aria-label="Đơn nháp ({nhap.so})"><NotepadText size={22} />{#if nhap.so}<span class="absolute top-1 right-0.5 min-w-4 rounded-full bg-loi px-1 text-center text-[10px] leading-4 font-bold text-white">{nhap.so}</span>{/if}</button>
       {#if gio.t.dong.length && !gio.khoaSua}<button class="nut-tron text-loi" onclick={() => (hoiXoa = true)} aria-label="Bỏ đơn này"><Trash2 size={22} /></button>{/if}
     </div>
     <OTim bind:giaTri={chu} />

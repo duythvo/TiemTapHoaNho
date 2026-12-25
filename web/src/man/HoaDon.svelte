@@ -3,6 +3,7 @@
   import type { RecordModel } from 'pocketbase'
   import ListFilter from '@lucide/svelte/icons/list-filter'
   import Plus from '@lucide/svelte/icons/plus'
+  import DonNhap from './DonNhap.svelte'
   import CuonThem from '../chung/CuonThem.svelte'
   import HopThoai from '../chung/HopThoai.svelte'
   import KeoTaiLai from '../chung/KeoTaiLai.svelte'
@@ -11,17 +12,19 @@
   import { chuLoi, laLoiMang, mo, pb } from '../lib/api'
   import { di, thay } from '../lib/duong.svelte'
   import { congNgay, hienGio, hienNgay, homNay, ngayVN } from '../lib/han'
+  import { demNhap, nhap } from '../lib/nhap.svelte'
   import { suKien } from '../lib/su_kien.svelte'
   import { hienTien } from '../lib/tien'
   import { dieuKien } from '../lib/trang'
   let { hien }: { hien: boolean } = $props()
-  let khoang = $state<'tat_ca' | 'nay' | 'qua' | 'tuan' | 'chon'>('tat_ca'), ngay = $state(homNay()), trangThai = $state(''), nguoi = $state(''), ma = $state(''), thanhToan = $state(''), moLoc = $state(false)
+  let khoang = $state<'tat_ca' | 'nay' | 'qua' | 'tuan' | 'thang' | 'chon'>('tat_ca'), ngay = $state(homNay()), trangThai = $state(''), nguoi = $state(''), ma = $state(''), thanhToan = $state(''), moLoc = $state(false)
+  let xemNhap = $state(false)
   let ds = $state.raw<RecordModel[]>([]), conNua = $state(true), dang = $state(false), loi = $state(''), lanDau = $state(true), nguoiBan = $state.raw<RecordModel[]>([])
   let luot = 0
-  const KHOANG = [['tat_ca', 'Tất cả'], ['nay', 'Hôm nay'], ['qua', 'Hôm qua'], ['tuan', '7 ngày'], ['chon', 'Chọn ngày']] as const
+  const KHOANG = [['tat_ca', 'Tất cả'], ['nay', 'Hôm nay'], ['qua', 'Hôm qua'], ['tuan', '7 ngày'], ['thang', 'Tháng này'], ['chon', 'Chọn ngày']] as const
   const loc = $derived.by(() => {
     const n = homNay()
-    const [tu, den] = { tat_ca: ['', ''], nay: [n, n], qua: [congNgay(n, -1), congNgay(n, -1)], tuan: [congNgay(n, -6), n], chon: [ngay, ngay] }[khoang]
+    const [tu, den] = { tat_ca: ['', ''], nay: [n, n], qua: [congNgay(n, -1), congNgay(n, -1)], tuan: [congNgay(n, -6), n], thang: [n.slice(0, 8) + '01', n], chon: [ngay, ngay] }[khoang]
     return { tu, den, trangThai, nguoi, ma, thanhToan }
   })
   async function tai(lai = false) {
@@ -35,7 +38,8 @@
       conNua = r.items.length === 30
     } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem hoá đơn' : chuLoi(e) } finally { if (l === luot) { dang = false; lanDau = false } }
   }
-  $effect(() => { void loc; const h = setTimeout(() => { lanDau = !ds.length; tai(true) }, ma ? 300 : 0); return () => clearTimeout(h) })
+  $effect(() => { if (hien) untrack(demNhap) })
+  $effect(() => { void loc; if (xemNhap) return; const h = setTimeout(() => { lanDau = !ds.length; tai(true) }, ma ? 300 : 0); return () => clearTimeout(h) })
   // Vừa bán hoặc huỷ xong thì tải lại khi mở tab
   let daThay = suKien.hoaDon
   $effect(() => { if (hien && suKien.hoaDon !== daThay) { daThay = suKien.hoaDon; untrack(() => tai(true)) } })
@@ -54,9 +58,10 @@
 <div class="relative flex h-full flex-col">
   <header class="shrink-0 border-b border-vien bg-white">
     <h1 class="px-3 pt-2 text-xl font-bold">Đơn hàng</h1>
-    <div class="flex overflow-x-auto [scrollbar-width:none]">{#each TAB as [id, ten] (id)}<button class="mt" aria-pressed={trangThai === id} onclick={() => (trangThai = id)}>{ten}</button>{/each}</div>
-    <div class="flex items-center gap-1 p-2"><OTim bind:giaTri={ma} goi="Tìm mã đơn, khách, tên hàng" /><button class="nut-tron relative {soLoc ? 'text-chinh' : ''}" onclick={() => (moLoc = true)} aria-label="Bộ lọc"><ListFilter size={22} />{#if soLoc}<span class="absolute top-1 right-0.5 min-w-4 rounded-full bg-chinh px-1 text-center text-[10px] leading-4 font-bold text-white">{soLoc}</span>{/if}</button></div>
+    <div class="flex overflow-x-auto [scrollbar-width:none]">{#each TAB as [id, ten] (id)}<button class="mt" aria-pressed={!xemNhap && trangThai === id} onclick={() => { xemNhap = false; trangThai = id }}>{ten}</button>{#if !id}<button class="mt" aria-pressed={xemNhap} onclick={() => (xemNhap = true)}>Đơn nháp{#if nhap.so}<span class="ml-1 min-w-4 rounded-full bg-loi px-1 text-center text-[10px] leading-4 font-bold text-white">{nhap.so}</span>{/if}</button>{/if}{/each}</div>
+    <div class="flex items-center gap-1 p-2"><OTim bind:giaTri={ma} goi={xemNhap ? 'Tìm tên gọi, tên hàng' : 'Tìm mã đơn, khách, tên hàng'} />{#if !xemNhap}<button class="nut-tron relative {soLoc ? 'text-chinh' : ''}" onclick={() => (moLoc = true)} aria-label="Bộ lọc"><ListFilter size={22} />{#if soLoc}<span class="absolute top-1 right-0.5 min-w-4 rounded-full bg-chinh px-1 text-center text-[10px] leading-4 font-bold text-white">{soLoc}</span>{/if}</button>{/if}</div>
   </header>
+  {#if xemNhap}<div class="min-h-0 flex-1"><DonNhap nhung {hien} chu={ma} /></div>{:else}
   <KeoTaiLai class="flex-1 px-2 pb-20" onTaiLai={() => tai(true)}>
     {#if lanDau && !loi}<div class="pt-2"><Skeleton /></div>
     {:else}
@@ -64,7 +69,7 @@
       {#each nhom as [n, hs] (n)}
         <h2 class="mt-3 mb-2 px-1 font-bold text-mo">{tenNgay(n)}</h2>
         <div class="space-y-2">{#each hs as h (h.id)}
-          <button class="the block w-full p-3 text-left" onclick={() => di(`hoa-don/${h.id}`)}>
+          <button class="the block w-full p-3 text-left [contain-intrinsic-size:auto_6.5rem] [content-visibility:auto]" onclick={() => di(`hoa-don/${h.id}`)}>
             <span class="flex items-start gap-2"><span class="flex-1 truncate font-semibold">{h.ten_khach || 'Khách lẻ'}</span><span class="shrink-0 rounded px-2 py-0.5 text-sm font-medium {h.trang_thai === 'da_huy' ? 'bg-loi-nen text-loi' : 'bg-chinh-nhat text-chinh-dam'}">{h.trang_thai === 'da_huy' ? 'Đã huỷ' : 'Hoàn tất'}</span></span>
             <span class="flex justify-between gap-2 border-b border-vien pb-2 text-sm text-mo"><span class="truncate">{hienGio(h.thoi_gian)} · {h.expand?.nguoi_ban?.name ?? ''}</span><span class="so shrink-0">{h.ma}</span></span>
             <span class="flex flex-wrap items-baseline justify-between gap-x-2 pt-2"><span class="text-mo">{h.thanh_toan === 'chuyen_khoan' ? 'Chuyển khoản' : 'Tiền mặt'}</span><span class="so text-lg font-bold {h.trang_thai === 'da_huy' ? 'text-mo line-through' : ''}">{hienTien(h.tong_tien)}</span></span>
@@ -72,7 +77,7 @@
       {:else}{#if !loi && !dang}<p class="p-8 text-center text-mo">{dangLoc ? 'Không có đơn nào khớp' : 'Chưa có đơn nào'}</p>{/if}{/each}
       <CuonThem conNua={conNua && ds.length > 0} {loi} dangTai={dang} taiThem={() => tai(!ds.length)} />
     {/if}
-  </KeoTaiLai>
+  </KeoTaiLai>{/if}
   <button class="absolute right-4 bottom-6 flex size-14 items-center justify-center rounded-full bg-chinh text-white shadow-lg active:scale-95" onclick={() => thay('ban')} aria-label="Bán đơn mới"><Plus size={28} /></button>
 </div>
 {#if moLoc}
