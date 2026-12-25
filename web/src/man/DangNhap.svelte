@@ -2,13 +2,14 @@
   import Eye from '@lucide/svelte/icons/eye'
   import EyeOff from '@lucide/svelte/icons/eye-off'
   import Store from '@lucide/svelte/icons/store'
+  import { vaoAdmin } from '../lib/admin'
   import { dangNhap, laLoiMang } from '../lib/api'
   let ten = $state(''), mk = $state(''), hien = $state(false), gui = $state(false), loi = $state('')
   async function vao(e: SubmitEvent) {
     e.preventDefault()
     gui = true; loi = ''
-    try { await dangNhap(ten, mk) } catch (x: any) {
-      loi = laLoiMang(x) ? 'Không có mạng, thử lại sau' : x.status === 429 ? 'Sai nhiều lần quá, chờ một phút rồi thử lại' : 'Sai tên hoặc mật khẩu'
+    try { await dangNhap(ten, mk); vaoAdmin() } catch (x: any) {
+      loi = laLoiMang(x) ? 'Không có mạng, thử lại sau' : x.status === 429 ? 'Sai nhiều lần quá, chờ một phút rồi thử lại' : x.status === 403 ? 'Tài khoản này đang bị khoá, hỏi admin giúp' : 'Sai tên hoặc mật khẩu'
     } finally { gui = false }
   }
 </script>

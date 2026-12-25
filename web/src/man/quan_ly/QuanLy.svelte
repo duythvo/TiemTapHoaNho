@@ -12,6 +12,7 @@
   import QrCode from '@lucide/svelte/icons/qr-code'
   import ReceiptText from '@lucide/svelte/icons/receipt-text'
   import ScanBarcode from '@lucide/svelte/icons/scan-barcode'
+  import ShieldCheck from '@lucide/svelte/icons/shield-check'
   import Store from '@lucide/svelte/icons/store'
   import Table from '@lucide/svelte/icons/table'
   import Tags from '@lucide/svelte/icons/tags'
@@ -42,7 +43,8 @@
     { ten: 'Kho hàng', o: [
       { ten: 'Sản phẩm', Icon: Package, mau: MAU.cam, bam: () => di('hang') }, { ten: 'Nhập hàng', Icon: PackagePlus, mau: MAU.la, bam: () => di('hang/quet') },
       { ten: 'Kiểm kho', Icon: ClipboardCheck, mau: MAU.lam, bam: () => di('hang/quet-kiem') }, { ten: 'Hạn dùng', Icon: CalendarClock, mau: MAU.do, bam: () => di('hang/han'), so: hang.soGanHan },
-      { ten: 'Nhóm hàng', Icon: Tags, mau: MAU.cam, bam: () => di('quan-ly/nhom') }, { ten: 'Bảng hàng', Icon: Table, mau: MAU.tim, bam: () => di('quan-ly/hang') }, { ten: 'Nhập Excel', Icon: FileSpreadsheet, mau: MAU.la, bam: () => di('quan-ly/import') }] }
+      { ten: 'Nhóm hàng', Icon: Tags, mau: MAU.cam, bam: () => di('quan-ly/nhom') }, { ten: 'Bảng hàng', Icon: Table, mau: MAU.tim, bam: () => di('quan-ly/hang') }, { ten: 'Nhập Excel', Icon: FileSpreadsheet, mau: MAU.la, bam: () => di('quan-ly/import') }] },
+    ...(phien.nguoi?.la_admin ? [{ ten: 'Hệ thống', o: [{ ten: 'Quản trị', Icon: ShieldCheck, mau: MAU.la, bam: () => di('admin') }] }] : [])
   ] as { ten: string; o: { ten: string; Icon: typeof Store; mau: string; bam: () => void; so?: number }[] }[])
 </script>
 <div class="flex h-full flex-col">

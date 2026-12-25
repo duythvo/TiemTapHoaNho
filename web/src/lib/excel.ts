@@ -1,3 +1,4 @@
+import type { TKAdmin } from './admin'
 import * as X from 'xlsx'
 import { chuanHoa } from './barcode'
 import { docNgay, hienNgay } from './han'
@@ -97,5 +98,21 @@ export function xuatExcel(ds: SanPham[]): ArrayBuffer {
   ws['!cols'] = [38, 18, 12, 12, 10, 13, 12, 18, 16, 13, 12].map((wch) => ({ wch }))
   ws['!autofilter'] = { ref: ws['!ref']! }
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sản phẩm')
+  return X.write(wb, { type: 'array', bookType: 'xlsx' })
+}
+/** Báo cáo của trang quản trị: mỗi loại số liệu một trang tính. */
+export function xuatBaoCao(tk: TKAdmin, tu: string, den: string): ArrayBuffer {
+  const wb = X.utils.book_new()
+  const them = (ten: string, dong: (string | number)[][], rong: number[]) => {
+    const ws = X.utils.aoa_to_sheet(dong)
+    for (const [k, o] of Object.entries(ws)) if (k[0] !== '!' && o.t === 'n') o.z = Number.isInteger(o.v) ? '#,##0' : '#,##0.###'
+    ws['!cols'] = rong.map((wch) => ({ wch })); X.utils.book_append_sheet(wb, ws, ten)
+  }
+  them('Tổng quan', [['Từ ngày', hienNgay(tu)], ['Đến ngày', hienNgay(den)], ['Doanh thu', tk.doanh_thu], ['Số đơn', tk.so_don], ['Lãi bán hàng (ước tính)', tk.lai], ['Tiền hàng chưa ghi giá nhập', tk.chua_gia_von], ['Tiền mặt', tk.doanh_thu - tk.chuyen_khoan], ['Chuyển khoản', tk.chuyen_khoan], ['Thu khác', tk.thu_khac], ['Đã chi', tk.chi], ['Số đơn đã huỷ', tk.huy.so], ['Tiền đơn đã huỷ', tk.huy.tien]], [30, 18])
+  them('Theo ngày', [['Ngày', 'Số đơn', 'Doanh thu'], ...tk.theo_ngay.map((x) => [hienNgay(x.ngay), x.so_don, x.tien])], [14, 10, 16])
+  them('Bán chạy', [['Món', 'Số lượng', 'Tiền'], ...tk.ban_chay.map((x) => [x.ten, x.so_luong, x.tien])], [40, 12, 16])
+  them('Theo nhóm', [['Nhóm', 'Tiền'], ...tk.theo_nhom.map((x) => [x.ten || 'Chưa có nhóm', x.tien])], [30, 16])
+  them('Theo người bán', [['Người bán', 'Số đơn', 'Tiền'], ...tk.theo_nguoi.map((x) => [x.ten, x.so_don, x.tien])], [24, 10, 16])
+  them('Thu chi', [['Loại', 'Nhóm', 'Tiền'], ...tk.thu_chi.map((x) => [x.loai === 'thu' ? 'Thu' : 'Chi', x.nhom, x.tien])], [10, 26, 16])
   return X.write(wb, { type: 'array', bookType: 'xlsx' })
 }

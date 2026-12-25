@@ -13,3 +13,11 @@ export async function vao(p: Page, mc: MayChu, ten: 'me' | 'ba' = 'me') {
   await expect(p.getByRole('button', { name: 'Quét mã vạch' })).toBeVisible()
 }
 export const di = (p: Page, d: string) => p.evaluate((x) => { location.hash = '#/' + x }, d)
+/** Vào bằng tài khoản admin. Trên máy tính phải ra thẳng trang quản trị. */
+export async function vaoChu(p: Page, mc: MayChu) {
+  const { j } = await mc.chu('GET', `/api/collections/users/records?filter=${encodeURIComponent("username='chu'")}`)
+  await p.addInitScript(([t, r]) => { if (!localStorage.getItem('da-vao')) { localStorage.setItem('pocketbase_auth', JSON.stringify({ token: t, record: r })); localStorage.setItem('da-vao', '1') } }, [mc.tokenChu, j.items[0]] as const)
+  await p.goto(mc.url)
+  if (p.viewportSize()!.width < 1024) { await expect(p.getByRole('button', { name: 'Quét mã vạch' })).toBeVisible(); await di(p, 'admin') }
+  await expect(p.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
+}
