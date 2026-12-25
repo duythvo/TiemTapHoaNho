@@ -41,7 +41,7 @@ test('tìm không dấu và lọc kết hợp', () => {
   const l = (o: object) => locHang(ds, { ...LOC_TRONG, ...o }, '2026-12-24').map((x) => x.ten)
   expect(l({ nhom: 'Mì', nhanh: 'sap_het' })).toEqual(['Mì Hảo Hảo']); expect(l({ nhanh: 'gan_han' })).toEqual(['Đường cát'])
   expect(l({ nhanh: 'dang_an' })).toEqual(['Mì cũ']); expect(l({ nhom: 'Mì', sap: 'gia' })).toEqual(['Mì Hảo Hảo', 'Mì Omachi']); expect(l({ chu: 'mi', nhanh: 'gan_han' })).toEqual([])
-  const g = gop(ds, [{ ...ds[0], ten: 'Đổi' }]); expect(g).toHaveLength(4); expect(g[0].tim).toContain('doi')
+  const g = gop(ds, [{ ...ds[0], ten: 'Đổi' }]); expect(g).toHaveLength(4); expect(g[0].tim).toContain('doi'); expect(gop(ds, [{ ...ds[0], da_xoa: true }])).toHaveLength(3)
 })
 test('máy quét bàn phím', () => {
   const f = vi.fn(), g = taoBoGom(f)

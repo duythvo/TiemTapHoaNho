@@ -10,7 +10,7 @@
   <div class="p-4">
     <div class="mb-3 flex items-start gap-2">
       <h2 class="flex-1 pt-2 text-xl font-bold break-words">{tieuDe}</h2>
-      <button class="nut-tron -mt-1 -mr-2" onclick={onDong} aria-label="Đóng"><X /></button>
+      <button type="button" class="nut-tron -mt-1 -mr-2" onclick={onDong} aria-label="Đóng"><X /></button>
     </div>
     {@render children()}
   </div>

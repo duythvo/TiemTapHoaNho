@@ -1,6 +1,7 @@
 import { expect, test, vao, di } from './chung'
 import { mkdirSync } from 'node:fs'
 test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info) => {
+  test.setTimeout(45000)
   const dai = 'Nước giải khát có ga hương vị trái cây nhiệt đới siêu dài loại đặc biệt phiên bản Tết 2027'
   const id = await mc.themHang({ ten: dai, gia_ban: 99999999, gia_nhap: 88888888, han_dung: '2020-01-01', barcode: '8934563138165', vi_tri: 'Kệ số 3 bên trái cửa ra vào', nhom: 'Nước ngọt và đồ uống có ga' })
   for (let i = 0; i < 45; i++) await mc.themHang({ ten: `Hàng số ${i}`, muc_sap_het: 5 })
@@ -45,8 +46,12 @@ test('không tràn, không đè ở mọi màn hình', async ({ page, mc }, info
   await di(page, `hoa-don/${hd.id}`); await page.getByRole('button', { name: 'Mã QR chuyển khoản' }).click(); await xem('19-qr'); await page.keyboard.press('Escape')
   await di(page, 'hoa-don'); await page.getByLabel('Bộ lọc').click(); await xem('20-loc'); await page.keyboard.press('Escape')
   await di(page, 'hang'); await page.getByLabel('Xem dạng lưới').click(); await xem('21-hang-luoi'); await page.getByLabel('Xem dạng danh sách').click()
-  const M: [string, string][] = [['05-quet', 'ban/quet'], ['06-nhap', 'ban/nhap'], ['07-hang', 'hang'], ['08-ct', `hang/ct/${id}`], ['09-moi', 'hang/moi?ma=0123456789012'], ['10-nhap-hang', `hang/nhap/${id}`], ['11-kiem', `hang/kiem/${id}`], ['12-han', 'hang/han'], ['13-hoa-don', 'hoa-don'], ['14-ct-hd', `hoa-don/${hd.id}`], ['15-tong-quan', 'quan-ly'], ['16-ds', 'quan-ly/hang'], ['17-import', 'quan-ly/import'], ['22-ma-qr', 'quan-ly/qr'], ['18-sua', `hang/sua/${id}`]]
+  const M: [string, string][] = [['05-quet', 'ban/quet'], ['06-nhap', 'ban/nhap'], ['07-hang', 'hang'], ['08-ct', `hang/ct/${id}`], ['09-moi', 'hang/moi?ma=0123456789012'], ['10-nhap-hang', `hang/nhap/${id}`], ['11-kiem', `hang/kiem/${id}`], ['12-han', 'hang/han'], ['13-hoa-don', 'hoa-don'], ['14-ct-hd', `hoa-don/${hd.id}`], ['15-quan-ly', 'quan-ly'], ['15b-bao-cao', 'quan-ly/bao-cao'], ['15c-thu-chi', 'quan-ly/thu-chi'], ['16-ds', 'quan-ly/hang'], ['17-import', 'quan-ly/import'], ['22-ma-qr', 'quan-ly/qr'], ['18-lich-su', `hang/lich-su/${id}`]]
+  const toi = (await mc.ds('users', "username='me'"))[0].id, nay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+  await mc.me('POST', '/api/collections/thu_chi/records', { khoa: mc.khoa(), loai: 'chi', so_tien: 9999999999, nhom: 'Nhập hàng', ghi_chu: dai, ngay: nay, nguoi_tao: toi })
   for (const [ten, d] of M) { await di(page, d); await xem(ten) }
+  for (const [ten, d] of [['08b-ct-duoi', `hang/ct/${id}`], ['14b-ct-hd-duoi', `hoa-don/${hd.id}`]]) { await di(page, d); await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('.cuon').forEach((e) => (e.scrollTop = e.scrollHeight))); await xem(ten) }
+  await di(page, 'quan-ly/thu-chi'); await page.getByRole('button', { name: 'Thêm chi' }).click(); await xem('23-phieu-chi'); await page.keyboard.press('Escape')
   // Dòng cuối danh sách phải cuộn tới được, không bị thanh tab che
   await di(page, 'hang'); await page.getByText('Tải lại', { exact: true }).waitFor()
   for (let i = 0; i < 6; i++) { await page.evaluate(() => document.querySelectorAll('.cuon').forEach((e) => (e.scrollTop = e.scrollHeight))); await page.waitForTimeout(120) }

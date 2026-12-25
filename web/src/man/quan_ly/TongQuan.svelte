@@ -1,13 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import Skeleton from '../../chung/Skeleton.svelte'
-  import { chuLoi, laLoiMang, mo, pb } from '../../lib/api'
+  import { chuLoi, laLoiMang } from '../../lib/api'
   import { di } from '../../lib/duong.svelte'
   import { chuHan, conMay, congNgay, hienNgay, homNay } from '../../lib/han'
   import { hang } from '../../lib/hang.svelte'
   import { ganHan, sapHet } from '../../lib/loc'
+  import { layThongKe, type TK } from '../../lib/thong_ke'
   import { hienSo, hienTien } from '../../lib/tien'
-  interface TK { doanh_thu: number; so_don: number; theo_ngay: { ngay: string; tien: number; so_don: number }[]; theo_thang: { thang: string; tien: number; so_don: number }[]; ban_chay: { id: string; ten: string; so_luong: number; tien: number }[] }
   let ky = $state<'nay' | 'tuan' | 'thang' | 'chon'>('tuan'), tu = $state(congNgay(homNay(), -6)), den = $state(homNay())
   let tk = $state.raw<TK | null>(null), loi = $state(''), luot = 0
   const KY = [['nay', 'Hôm nay'], ['tuan', '7 ngày'], ['thang', 'Tháng này'], ['chon', 'Chọn ngày']] as const
@@ -15,7 +15,7 @@
   async function tai() {
     const l = ++luot; loi = ''
     if (tu > den) { loi = 'Ngày bắt đầu phải trước ngày kết thúc'; return }
-    try { const r = await pb.send<TK>('/api/tiem/thong-ke', { query: { tu, den }, ...mo }); if (l === luot) tk = r } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem số liệu' : chuLoi(e) }
+    try { const r = await layThongKe(tu, den); if (l === luot) tk = r } catch (e) { if (l === luot) loi = laLoiMang(e) ? 'Cần có mạng để xem số liệu' : chuLoi(e) }
   }
   $effect(() => { void [tu, den]; untrack(tai) })
   // Ngày không bán vẫn hiện cột trống
@@ -36,11 +36,17 @@
   {#if loi}<div class="the p-6 text-center"><p class="mb-3 text-loi">{loi}</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>
   {:else if !tk}<Skeleton dong={3} />
   {:else}
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div class="the p-4"><p class="text-mo">Doanh thu</p><p class="so text-3xl font-extrabold break-words text-chinh">{hienTien(tk.doanh_thu)}</p></div>
-      <div class="the p-4"><p class="text-mo">Số hoá đơn</p><p class="so text-3xl font-extrabold">{hienSo(tk.so_don)}</p></div>
-      <div class="the p-4"><p class="text-mo">Giá trị hàng tồn (ước tính)</p><p class="so text-3xl font-extrabold break-words">{hienTien(giaTri)}</p>{#if chuaGia}<p class="text-base text-mo">Chưa tính {chuaGia} món chưa có giá nhập</p>{/if}</div>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div class="the p-3"><p class="text-mo">Doanh thu</p><p class="so text-2xl font-extrabold break-words text-chinh">{hienTien(tk.doanh_thu)}</p></div>
+      <div class="the p-3"><p class="text-mo">Số hoá đơn</p><p class="so text-2xl font-extrabold">{hienSo(tk.so_don)}</p></div>
+      <div class="the p-3"><p class="text-mo">Lãi bán hàng (ước tính)</p><p class="so text-2xl font-extrabold break-words {tk.lai < 0 ? 'text-loi' : ''}">{hienTien(tk.lai)}</p>{#if tk.chua_gia_von}<p class="text-sm text-mo">Chưa tính {hienTien(tk.chua_gia_von)} tiền hàng chưa ghi giá nhập</p>{/if}</div>
+      <div class="the p-3"><p class="text-mo">Tiền mặt</p><p class="so text-2xl font-extrabold break-words">{hienTien(tk.doanh_thu - tk.chuyen_khoan)}</p><p class="so text-sm text-mo">Chuyển khoản {hienTien(tk.chuyen_khoan)}</p></div>
+      <div class="the col-span-2 p-3 sm:col-span-1"><p class="text-mo">Giá trị hàng tồn (ước tính)</p><p class="so text-2xl font-extrabold break-words">{hienTien(giaTri)}</p>{#if chuaGia}<p class="text-base text-mo">Chưa tính {chuaGia} món chưa có giá nhập</p>{/if}</div>
     </div>
+    <section class="the p-3"><div class="flex items-center justify-between"><h2 class="text-lg font-bold">Thu chi</h2><button class="min-h-10 px-2 font-semibold text-chinh" onclick={() => di('quan-ly/thu-chi')}>Xem sổ</button></div>
+      <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 [&>dd]:text-right [&>dd]:font-semibold"><dt>Tiền bán hàng</dt><dd class="so text-chinh">+{hienTien(tk.doanh_thu)}</dd>
+        {#each tk.thu_chi as x (x.loai + x.nhom)}<dt class="break-words">{x.nhom || 'Khác'}</dt><dd class="so {x.loai === 'thu' ? 'text-chinh' : 'text-loi'}">{x.loai === 'thu' ? '+' : '-'}{hienTien(x.tien)}</dd>{/each}
+        <dt class="border-t border-vien pt-1.5 font-semibold">Thu trừ chi</dt><dd class="so border-t border-vien pt-1.5 text-lg">{hienTien(tk.doanh_thu + tk.thu_khac - tk.chi)}</dd></dl></section>
     <section class="the p-4"><h2 class="mb-1 text-lg font-bold">Doanh thu theo {conMay(den, tu) + 1 > 31 ? 'tháng' : 'ngày'}</h2><p class="so mb-3 text-base text-mo">Cao nhất {hienTien(Math.max(0, ...cot.map((c) => c.tien)))}</p>
       <div class="flex h-44 items-end gap-0.5 sm:gap-1">{#each cot as c, i (c.day)}<div class="group flex h-full flex-1 flex-col items-center justify-end" title="{c.day}: {hienTien(c.tien)}"><div class="w-full max-w-10 rounded-t bg-chinh group-hover:bg-chinh-dam" style:height="{(c.tien / cao) * 85}%"></div><span class="so mt-1 h-5 text-xs text-mo">{cot.length <= 12 || i % 5 === 0 ? c.nhan : ''}</span></div>{/each}</div></section>
     <div class="grid gap-3 lg:grid-cols-3">

@@ -1,7 +1,7 @@
 import { conMay, homNay } from './han'
 export interface SanPham {
   id: string; ten: string; barcode: string; gia_ban: number; gia_nhap: number; don_vi: string; ton: number; muc_sap_het: number
-  nhom: string; vi_tri: string; han_dung: string; hinh: string; dang_ban: boolean; updated: string; tim?: string
+  da_xoa?: boolean; nhom: string; vi_tri: string; han_dung: string; hinh: string; dang_ban: boolean; updated: string; tim?: string
 }
 export const boDau = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 export const taoTim = (sp: SanPham): SanPham => ({ ...sp, tim: boDau(`${sp.ten} ${sp.nhom} ${sp.barcode}`) })
@@ -29,9 +29,9 @@ export function locHang(ds: SanPham[], l: BoLocHang, nay = homNay()): SanPham[] 
     ton: (a: SanPham, b: SanPham) => a.ton - b.ton, moi: (a: SanPham, b: SanPham) => (a.updated < b.updated ? 1 : -1) }[l.sap]
   return [...kq].sort(so)
 }
-/** Gộp phần vừa tải vào bản đang có theo id. */
+/** Gộp phần vừa tải vào bản đang có theo id; món đã xoá thì bỏ ra. */
 export function gop(cu: SanPham[], moi: SanPham[]): SanPham[] {
   const m = new Map(cu.map((x) => [x.id, x]))
-  for (const x of moi) m.set(x.id, taoTim(x))
+  for (const x of moi) if (x.da_xoa) m.delete(x.id); else m.set(x.id, taoTim(x))
   return [...m.values()]
 }

@@ -1,44 +1,66 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
+  import CirclePlus from '@lucide/svelte/icons/circle-plus'
+  import ClipboardCheck from '@lucide/svelte/icons/clipboard-check'
+  import Copy from '@lucide/svelte/icons/copy'
+  import History from '@lucide/svelte/icons/history'
+  import PackagePlus from '@lucide/svelte/icons/package-plus'
+  import ScanBarcode from '@lucide/svelte/icons/scan-barcode'
+  import Trash2 from '@lucide/svelte/icons/trash-2'
   import ChonAnh from '../chung/ChonAnh.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
   import HopThoai from '../chung/HopThoai.svelte'
+  import KhungQuet from '../chung/KhungQuet.svelte'
   import OHan from '../chung/OHan.svelte'
   import { chuLoi, goi, taoKhoa } from '../lib/api'
   import { chuanHoa } from '../lib/barcode'
-  import { lui } from '../lib/duong.svelte'
-  import { hang } from '../lib/hang.svelte'
+  import { di, lui } from '../lib/duong.svelte'
+  import { anh, hang } from '../lib/hang.svelte'
   import type { SanPham } from '../lib/loc'
   import { luuHang, taiAnh } from '../lib/luu_hang'
   import { mang } from '../lib/mang.svelte'
   import { docSo, docTien, hienSo, hienTien } from '../lib/tien'
   import { toast } from '../lib/toast'
-  let { sp, ma = '', quet = false }: { sp?: SanPham; ma?: string; quet?: boolean } = $props()
+  // sp: sửa hàng có sẵn. mau: thêm hàng mới, điền sẵn theo món này.
+  let { sp, mau, ma = '', quet = false }: { sp?: SanPham; mau?: SanPham; ma?: string; quet?: boolean } = $props()
   const so = (n: number | undefined) => (n ? hienSo(n).replaceAll('.', '') : '')
   // svelte-ignore state_referenced_locally
-  let f = $state({ ten: sp?.ten ?? '', barcode: sp?.barcode ?? ma, gia_ban: so(sp?.gia_ban), gia_nhap: so(sp?.gia_nhap), don_vi: sp?.don_vi ?? '', nhom: sp?.nhom ?? '', vi_tri: sp?.vi_tri ?? '', muc: so(sp?.muc_sap_het), so_luong: '' })
+  const g = sp ?? mau
   // svelte-ignore state_referenced_locally
-  let han = $state(sp?.han_dung ?? ''), hanSai = $state(false), tep = $state<Blob | null>(null)
-  let gui = $state(false), loi = $state<Record<string, string>>({}), hoiAn = $state(false)
+  const dau = { ten: g?.ten ?? '', barcode: sp?.barcode ?? ma, gia_ban: so(g?.gia_ban), gia_nhap: so(g?.gia_nhap), don_vi: g?.don_vi ?? '', nhom: g?.nhom ?? '', vi_tri: g?.vi_tri ?? '', muc: so(g?.muc_sap_het), so_luong: '', han: sp?.han_dung ?? '', dang_ban: sp?.dang_ban ?? true }
+  let f = $state({ ...dau }), hanSai = $state(false), tep = $state<Blob | null>(null), xoaAnh = $state(false)
+  let gui = $state(false), loi = $state<Record<string, string>>({}), hoiXoa = $state(false), roi = $state<(() => void) | null>(null), quetMa = $state(false), nhomMoi = $state(false)
   // Lưu theo từng bước; bước nào xong rồi thì bấm lại không làm lần nữa
   // svelte-ignore state_referenced_locally
   let daLuu = $state(sp?.id ?? ''), daNhap = $state(false), dangDo = $state('')
   const khoa = taoKhoa()
+  const khac = (k: keyof typeof dau) => f[k] !== dau[k]
+  const coDoi = $derived((Object.keys(dau) as (keyof typeof dau)[]).some(khac) || !!tep || xoaAnh || hanSai)
+  const giaBan = $derived(docTien(f.gia_ban)), giaVon = $derived(docTien(f.gia_nhap))
+  const DON_VI = $derived([...new Set([...hang.donVi, 'gói', 'chai', 'lon', 'hộp', 'cái', 'ký'])].slice(0, 12))
+  // svelte-ignore state_referenced_locally
+  if (mau?.hinh && !sp) fetch(anh(mau, false)).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && !tep) tep = b }).catch(() => {})
+  const roiDi = (viec: () => void) => { if (coDoi && !gui) roi = viec; else viec() }
 
   async function luu(e: SubmitEvent) {
     e.preventDefault()
-    const gia = docTien(f.gia_ban), nhapGia = f.gia_nhap ? docTien(f.gia_nhap) : 0, muc = f.muc ? docSo(f.muc) : 0, sl = f.so_luong ? docSo(f.so_luong) : 0
+    const nhapGia = f.gia_nhap ? docTien(f.gia_nhap) : 0, muc = f.muc ? docSo(f.muc) : 0, sl = f.so_luong ? docSo(f.so_luong) : 0
     loi = {
-      ...(f.ten.trim() ? {} : { ten: 'Cần có tên hàng' }), ...(gia ? {} : { gia_ban: 'Gõ giá bán, ví dụ 15000' }), ...(f.don_vi.trim() ? {} : { don_vi: 'Ví dụ: gói, chai, ký' }),
+      ...(f.ten.trim() ? {} : { ten: 'Cần có tên hàng' }), ...(giaBan ? {} : { gia_ban: 'Gõ giá bán, ví dụ 15000' }), ...(f.don_vi.trim() ? {} : { don_vi: 'Ví dụ: gói, chai, ký' }),
       ...(nhapGia == null ? { gia_nhap: 'Giá nhập chưa đúng' } : {}), ...(muc == null || muc < 0 ? { muc: 'Số chưa đúng' } : {}), ...(sl == null || sl < 0 ? { so_luong: 'Số lượng chưa đúng' } : {})
     }
-    if (Object.keys(loi).length || hanSai) { document.querySelector('[data-loi]')?.scrollIntoView({ block: 'center' }); return }
+    if (Object.keys(loi).length || hanSai) { setTimeout(() => document.querySelector('[data-loi]')?.scrollIntoView({ block: 'center' })); return }
     const barcode = chuanHoa(f.barcode)
     const trung = barcode && hang.theoBarcode(barcode)
     if (trung && trung.id !== daLuu) { toast.loi(`Mã này đã có ở: ${trung.ten}`); return }
     gui = true
     let buoc = 'Chưa lưu được hàng'
     try {
-      const r = await luuHang(daLuu || undefined, { ten: f.ten.trim(), barcode, gia_ban: gia, gia_nhap: nhapGia, don_vi: f.don_vi.trim(), nhom: f.nhom.trim(), vi_tri: f.vi_tri.trim(), muc_sap_het: muc, han_dung: han })
+      const het = { ten: f.ten.trim(), barcode, gia_ban: giaBan, gia_nhap: nhapGia, don_vi: f.don_vi.trim(), nhom: f.nhom.trim(), vi_tri: f.vi_tri.trim(), muc: muc, han: f.han, dang_ban: f.dang_ban }
+      // Sửa thì chỉ gửi ô đã đổi, không đè lên thứ máy khác vừa sửa
+      const { muc: m, han: h, ...con } = Object.fromEntries(Object.entries(het).filter(([k]) => !sp || khac(k as keyof typeof dau))) as Record<string, unknown>
+      const r = await luuHang(daLuu || undefined, { ...con, ...(m !== undefined ? { muc_sap_het: m } : {}), ...(h !== undefined ? { han_dung: h } : {}), ...(xoaAnh && !tep ? { hinh: null } : {}) })
       daLuu = r.id
       if (sl && !daNhap) {
         buoc = 'Đã lưu hàng, chưa nhập được số lượng'
@@ -51,43 +73,75 @@
       lui(quet ? 'hang/quet' : 'hang')
     } catch (x) { dangDo = `${buoc}. ${chuLoi(x)}`; toast.loi(dangDo) } finally { gui = false }
   }
-  async function anHien() {
+  async function xoa() {
     gui = true
-    try { await luuHang(sp!.id, { dang_ban: !sp!.dang_ban }); toast.thanhCong(sp!.dang_ban ? 'Đã bán lại' : 'Đã ẩn'); hoiAn = false } catch (x) { toast.loi(chuLoi(x)) } finally { gui = false }
+    const ten = sp!.ten
+    try { await luuHang(sp!.id, { da_xoa: true, dang_ban: false, barcode: '' }); toast.thanhCong(`Đã xoá ${ten}`); lui('hang') } catch (x) { toast.loi(chuLoi(x)) } finally { gui = false; hoiXoa = false }
+  }
+  function onMa(m: string) {
+    quetMa = false
+    const t = hang.theoBarcode(m)
+    if (t && t.id !== sp?.id) toast.loi(`Mã này đã có ở: ${t.ten}`); else f.barcode = m
   }
 </script>
-{#snippet o(id: 'ten' | 'barcode' | 'gia_ban' | 'gia_nhap' | 'don_vi' | 'nhom' | 'vi_tri' | 'muc' | 'so_luong', nhan: string, them: object = {})}
-  <div data-loi={loi[id] ? '' : undefined}><label class="nhan" for="f-{id}">{nhan}</label>
-    <input id="f-{id}" class="o {loi[id] ? 'border-loi' : ''}" autocomplete="off" aria-invalid={!!loi[id]} bind:value={f[id]} {...them} />
+{#snippet o(id: 'ten' | 'barcode' | 'gia_ban' | 'gia_nhap' | 'don_vi' | 'nhom' | 'vi_tri' | 'muc' | 'so_luong', nhan: string, them: Record<string, unknown> = {}, can = false)}
+  <div data-loi={loi[id] ? '' : undefined}><label class="nhan {can ? "after:text-loi after:content-['_*']" : ''}" for="f-{id}">{nhan}</label>
+    <input id="f-{id}" class="o {loi[id] ? 'border-loi' : ''}" autocomplete="off" aria-invalid={!!loi[id]} aria-required={can} bind:value={f[id]} {...them} />
     {#if loi[id]}<p class="mt-1 text-base text-loi">{loi[id]}</p>{/if}</div>
 {/snippet}
-<div class="flex h-full flex-col">
-  <DauTrang tieuDe={sp ? 'Sửa hàng' : 'Thêm hàng mới'} ve="hang" />
+{#snippet khoi(ten: string, trong: Snippet)}
+  <section class="bg-white"><h2 class="border-b border-vien px-3 py-2.5 text-lg font-semibold">{ten}</h2><div class="space-y-3 p-3">{@render trong()}</div></section>
+{/snippet}
+<div class="relative flex h-full flex-col">
+  <DauTrang tieuDe={sp ? 'Chi tiết sản phẩm' : 'Thêm hàng mới'} ve="hang" truoc={roiDi}>
+    {#if sp}
+      <button class="nut-tron" onclick={() => roiDi(() => di(`hang/lich-su/${sp.id}`))} aria-label="Lịch sử kho"><History size={22} /></button>
+      <button class="nut-tron" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/moi?tu=${sp.id}`))} aria-label="Tạo món giống món này"><Copy size={22} /></button>
+      <button class="nut-tron" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)} aria-label="Xoá hàng này"><Trash2 size={22} /></button>
+    {/if}
+  </DauTrang>
   <form onsubmit={luu} class="flex min-h-0 flex-1 flex-col" novalidate>
-    <div class="cuon flex-1"><div class="mx-auto max-w-xl space-y-4 p-3">
-      {#if ma && !sp}<p class="rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Mã <b class="break-all">{ma}</b> chưa có, thêm mới nhé.</p>{/if}
-      <ChonAnh {sp} bind:tep />
-      {@render o('ten', 'Tên hàng')}
-      <div class="grid grid-cols-2 gap-3">
-        <div>{@render o('gia_ban', 'Giá bán', { inputmode: 'numeric' })}{#if docTien(f.gia_ban)}<p class="so mt-1 font-semibold text-chinh">{hienTien(docTien(f.gia_ban)!)}</p>{/if}</div>
-        {@render o('don_vi', 'Đơn vị', { list: 'dv', placeholder: 'gói, chai, ký' })}
-      </div>
-      <datalist id="dv">{#each hang.donVi as d (d)}<option value={d}></option>{/each}</datalist>
-      <datalist id="nh">{#each hang.nhom as d (d)}<option value={d}></option>{/each}</datalist>
-      {#if !sp}{@render o('so_luong', 'Số lượng nhập', { inputmode: 'decimal', disabled: daNhap })}{/if}
-      <OHan bind:giaTri={han} bind:sai={hanSai} />
-      <details class="the p-3" open={!!sp}><summary class="min-h-10 cursor-pointer pt-1 font-semibold">Thêm chi tiết</summary>
-        <div class="mt-3 space-y-4">
-          {@render o('barcode', 'Mã vạch', { inputmode: 'numeric' })}
-          {@render o('gia_nhap', 'Giá nhập', { inputmode: 'numeric' })}
-          {@render o('nhom', 'Nhóm hàng', { list: 'nh' })}
-          {@render o('vi_tri', 'Để ở đâu', { placeholder: 'VD: kệ 2' })}
-          {@render o('muc', 'Báo sắp hết khi còn', { inputmode: 'decimal' })}
-        </div></details>
-      {#if dangDo && !gui}<p class="rounded-xl bg-loi-nen p-3 text-loi" role="alert">{dangDo}. Bấm nút dưới để thử lại.</p>{/if}
-      {#if sp}<button type="button" class="nut-loi w-full" onclick={() => (sp.dang_ban ? (hoiAn = true) : anHien())} disabled={gui || !mang.coMang}>{sp.dang_ban ? 'Ẩn hàng này, không bán nữa' : 'Bán lại hàng này'}</button>{/if}
+    <div class="cuon flex-1"><div class="mx-auto max-w-xl space-y-2 pb-4">
+      {#if ma && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Mã <b class="break-all">{ma}</b> chưa có, thêm mới nhé.</p>{/if}
+      {#if mau && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Đã điền theo <b>{mau.ten}</b>. Sửa tên, giá rồi quét mã của món mới.</p>{/if}
+      <div class="bg-white p-3"><ChonAnh {sp} bind:tep bind:xoa={xoaAnh} /></div>
+      {#snippet coBan()}
+        {@render o('ten', 'Tên hàng', {}, true)}
+        {@render o('don_vi', 'Đơn vị', { placeholder: 'gói, chai, ký' }, true)}
+        <div class="flex flex-wrap gap-2">{#each DON_VI as d (d)}<button type="button" class="chip" aria-pressed={f.don_vi === d} onclick={() => (f.don_vi = d)}>{d}</button>{/each}</div>
+      {/snippet}{@render khoi('Thông tin cơ bản', coBan)}
+      {#snippet gia()}
+        <div class="grid grid-cols-2 gap-3">
+          <div>{@render o('gia_ban', 'Giá bán', { inputmode: 'numeric' }, true)}{#if giaBan}<p class="so mt-1 font-semibold text-chinh">{hienTien(giaBan)}</p>{/if}</div>
+          <div>{@render o('gia_nhap', 'Giá nhập', { inputmode: 'numeric' })}{#if giaVon}<p class="so mt-1 text-mo">{hienTien(giaVon)}</p>{/if}</div>
+        </div>
+        {#if giaBan && giaVon}<p class={giaBan < giaVon ? 'text-loi' : 'text-mo'}>{giaBan < giaVon ? `Đang bán lỗ ${hienTien(giaVon - giaBan)}` : `Lãi ${hienTien(giaBan - giaVon)}`} mỗi {f.don_vi || 'món'}</p>{/if}
+      {/snippet}{@render khoi('Giá', gia)}
+      {#snippet maNhom()}
+        <div class="flex items-end gap-2"><div class="flex-1">{@render o('barcode', 'Mã vạch', { inputmode: 'numeric' })}</div><button type="button" class="nut-phu px-3" onclick={() => (quetMa = true)} aria-label="Quét mã cho món này"><ScanBarcode /></button></div>
+        <div><p class="nhan">Nhóm hàng</p><div class="flex flex-wrap gap-2">
+          {#each [...new Set([...hang.nhom, ...(f.nhom && !nhomMoi ? [f.nhom] : [])])] as n (n)}<button type="button" class="chip max-w-full truncate" aria-pressed={f.nhom === n} onclick={() => { f.nhom = f.nhom === n ? '' : n; nhomMoi = false }}>{n}</button>{/each}
+          <button type="button" class="chip inline-flex items-center gap-1 text-chinh!" onclick={() => { nhomMoi = true; f.nhom = '' }}><CirclePlus size={16} />Nhóm mới</button></div></div>
+        {#if nhomMoi}{@render o('nhom', 'Tên nhóm mới', { maxlength: 60 })}{/if}
+        {@render o('vi_tri', 'Để ở đâu', { placeholder: 'VD: kệ 2' })}
+      {/snippet}{@render khoi('Mã và nhóm', maNhom)}
+      {#snippet kho()}
+        {#if sp}
+          <div class="flex justify-between gap-3"><span>Còn khoảng</span><b class="so">{hienSo(sp.ton)} {sp.don_vi}</b></div>
+          <div class="grid grid-cols-2 gap-2"><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/nhap/${sp.id}`))}><PackagePlus size={20} class="shrink-0 text-chinh" />Nhập thêm</button><button type="button" class="nut-phu" disabled={!mang.coMang} onclick={() => roiDi(() => di(`hang/kiem/${sp.id}`))}><ClipboardCheck size={20} class="shrink-0 text-chinh" />Kiểm kho</button></div>
+        {:else}{@render o('so_luong', 'Số lượng nhập', { inputmode: 'decimal', disabled: daNhap })}{/if}
+        <OHan bind:giaTri={f.han} bind:sai={hanSai} />
+        {@render o('muc', 'Báo sắp hết khi còn', { inputmode: 'decimal', placeholder: 'Để trống thì không báo' })}
+        {#if sp}<div class="flex flex-wrap items-center justify-between gap-2"><span>Tình trạng</span><div class="grid grid-cols-2 overflow-hidden rounded-full border border-vien">
+          {#each [[true, 'Đang bán'], [false, 'Ngừng bán']] as const as [v, ten] (ten)}<button type="button" class="min-h-10 px-4 font-medium {f.dang_ban === v ? (v ? 'bg-chinh-nhat text-chinh-dam' : 'bg-canh-bao-nen text-canh-bao') : ''}" aria-pressed={f.dang_ban === v} onclick={() => (f.dang_ban = v)}>{ten}</button>{/each}</div></div>{/if}
+      {/snippet}{@render khoi('Kho và hạn dùng', kho)}
+      {#if dangDo && !gui}<p class="m-3 rounded-xl bg-loi-nen p-3 text-loi" role="alert">{dangDo}. Bấm nút dưới để thử lại.</p>{/if}
     </div></div>
-    <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang}>{gui ? 'Đang lưu…' : dangDo ? 'Thử lại' : 'Lưu'}</button></footer>
+    <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang || (!!sp && !coDoi)}>{gui ? 'Đang lưu…' : dangDo ? 'Thử lại' : sp ? 'Lưu thay đổi' : 'Lưu'}</button></footer>
   </form>
+  {#if quetMa}<div class="absolute inset-0 z-20 flex flex-col bg-white"><header class="flex shrink-0 items-center gap-1 px-1 py-1"><button class="nut-tron" onclick={() => (quetMa = false)} aria-label="Đóng máy quét"><ArrowLeft /></button><p class="text-xl font-bold">Quét mã cho món này</p></header><div class="min-h-0 flex-1"><KhungQuet {onMa} /></div></div>{/if}
 </div>
-{#if hoiAn}<HopThoai tieuDe="Ẩn hàng này?" onDong={() => (hoiAn = false)}><p class="mb-3">Không hiện khi bán nữa. Hoá đơn cũ vẫn còn, muốn bán lại lúc nào cũng được.</p><button class="nut-loi w-full" disabled={gui} onclick={anHien}>Ẩn hàng</button></HopThoai>{/if}
+{#if hoiXoa && sp}<HopThoai tieuDe="Xoá {sp.ten}?" onDong={() => (hoiXoa = false)}><p class="mb-3">Món này mất khỏi mọi máy và không lấy lại được trong app. Đơn cũ vẫn còn. Nếu chỉ tạm hết hàng thì chọn Ngừng bán.</p>
+  <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoiXoa = false)}>Không</button><button class="nut-loi" disabled={gui} onclick={xoa}>Xoá</button></div></HopThoai>{/if}
+{#if roi}<HopThoai tieuDe="Chưa lưu thay đổi" onDong={() => (roi = null)}><p class="mb-3">Rời trang này thì phần vừa sửa sẽ mất.</p>
+  <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (roi = null)}>Ở lại</button><button class="nut-loi" onclick={() => { const v = roi!; roi = null; v() }}>Bỏ thay đổi</button></div></HopThoai>{/if}

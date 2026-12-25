@@ -1,7 +1,7 @@
 import { mo, pb } from './api'
 import { khoMay } from './kho_may'
 import { chuanHoa } from './barcode'
-import { ganHan, gop, taoTim, timHang, type SanPham } from './loc'
+import { ganHan, gop, timHang, type SanPham } from './loc'
 
 interface BanLuu { ds: SanPham[]; moc: string; luc: number }
 class KhoHang {
@@ -35,7 +35,7 @@ class KhoHang {
     const moi = await pb.collection('san_pham').getFullList<SanPham>({
       batch: 500, sort: 'id', filter: tu ? pb.filter('updated >= {:tu}', { tu }) : '', fields: '*', ...mo
     })
-    this.ds = moc ? (moi.length ? gop(this.ds, moi) : this.ds) : moi.map(taoTim)
+    this.ds = moc ? (moi.length ? gop(this.ds, moi) : this.ds) : gop([], moi)
     this.luc = Date.now(); this.sanSang = true
     const mocMoi = moi.reduce((m, x) => (x.updated > m ? x.updated : m), moc)
     if (await khoMay.ghi('hang', { ds: this.ds, moc: mocMoi, luc: this.luc })) this.#moc = mocMoi
