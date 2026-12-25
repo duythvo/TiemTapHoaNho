@@ -13,21 +13,31 @@ export function timHang(ds: SanPham[], chu: string): SanPham[] {
   const diem = (s: string) => s.startsWith(ca) ? 0 : s.includes(ca) ? 1 : 2
   return ds.filter((x) => tu.every((t) => x.tim!.includes(t))).sort((a, b) => diem(a.tim!) - diem(b.tim!) || a.ten.localeCompare(b.ten, 'vi'))
 }
-export type Nhanh = 'tat_ca' | 'sap_het' | 'gan_han' | 'dang_an'
-export type SapXep = 'ten' | 'gia' | 'ton' | 'moi'
-export interface BoLocHang { chu: string; nhanh: Nhanh; nhom: string; sap: SapXep }
+export type Nhanh = 'tat_ca' | 'sap_het' | 'gan_han' | 'dang_an' | 'het_thay'
+export type SapXep = 'ten' | 'nhom' | 'gia' | 'nhap' | 'lai' | 'ton' | 'han' | 'moi'
+export interface BoLocHang { chu: string; nhanh: Nhanh; nhom: string; sap: SapXep; nguoc?: boolean }
 export const LOC_TRONG: BoLocHang = { chu: '', nhanh: 'tat_ca', nhom: '', sap: 'ten' }
 export const sapHet = (x: SanPham) => x.dang_ban && x.muc_sap_het > 0 && x.ton <= x.muc_sap_het
 export const ganHan = (x: SanPham, nay = homNay()) => x.dang_ban && !!x.han_dung && conMay(x.han_dung, nay) <= 30
 
 export function locHang(ds: SanPham[], l: BoLocHang, nay = homNay()): SanPham[] {
   const kq = timHang(ds.filter((x) =>
-    (l.nhanh === 'dang_an' ? !x.dang_ban : x.dang_ban) &&
+    (l.nhanh === 'het_thay' || (l.nhanh === 'dang_an' ? !x.dang_ban : x.dang_ban)) &&
     (l.nhanh !== 'sap_het' || sapHet(x)) && (l.nhanh !== 'gan_han' || ganHan(x, nay)) && (!l.nhom || x.nhom === l.nhom)), l.chu)
-  if (l.sap === 'ten' && l.chu.trim()) return kq // đang tìm thì để kết quả sát nhất lên đầu
-  const so = { ten: (a: SanPham, b: SanPham) => a.ten.localeCompare(b.ten, 'vi'), gia: (a: SanPham, b: SanPham) => a.gia_ban - b.gia_ban,
-    ton: (a: SanPham, b: SanPham) => a.ton - b.ton, moi: (a: SanPham, b: SanPham) => (a.updated < b.updated ? 1 : -1) }[l.sap]
-  return [...kq].sort(so)
+  return sapHang(kq, l)
+}
+export function sapHang(ds: SanPham[], l: Pick<BoLocHang, 'chu' | 'sap' | 'nguoc'>): SanPham[] {
+  if (l.sap === 'ten' && !l.nguoc && l.chu.trim()) return ds // đang tìm thì để kết quả sát nhất lên đầu
+  const lay: Record<SapXep, (x: SanPham) => string | number> = {
+    ten: (x) => x.ten, nhom: (x) => x.nhom, gia: (x) => x.gia_ban, nhap: (x) => x.gia_nhap || '', lai: (x) => (x.gia_nhap ? (x.gia_ban - x.gia_nhap) / x.gia_nhap : ''), ton: (x) => x.ton, han: (x) => x.han_dung, moi: (x) => x.updated
+  }
+  const g = lay[l.sap], chieu = (l.nguoc ? -1 : 1) * (l.sap === 'moi' ? -1 : 1)
+  return [...ds].sort((a, b) => {
+    const x = g(a), y = g(b)
+    if (x === '' || y === '') { if (x !== y) return x === '' ? 1 : -1 } // chưa ghi thì luôn nằm cuối
+    else { const s = typeof x === 'number' ? x - (y as number) : l.sap === 'moi' || l.sap === 'han' ? (x < y ? -1 : x > y ? 1 : 0) : x.localeCompare(y as string, 'vi'); if (s) return s * chieu }
+    return a.ten.localeCompare(b.ten, 'vi')
+  })
 }
 /** Gộp phần vừa tải vào bản đang có theo id; món đã xoá thì bỏ ra. */
 export function gop(cu: SanPham[], moi: SanPham[]): SanPham[] {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down'
+  import ListFilter from '@lucide/svelte/icons/list-filter'
   import LayoutGrid from '@lucide/svelte/icons/layout-grid'
   import List from '@lucide/svelte/icons/list'
   import Plus from '@lucide/svelte/icons/plus'
@@ -7,8 +8,12 @@
   import CuonThem from '../chung/CuonThem.svelte'
   import Hinh from '../chung/Hinh.svelte'
   import KeoTaiLai from '../chung/KeoTaiLai.svelte'
+  import LocHang from '../chung/LocHang.svelte'
+  import HopThoai from '../chung/HopThoai.svelte'
+  import NhanLoc from '../chung/NhanLoc.svelte'
   import OHang from '../chung/OHang.svelte'
   import OTim from '../chung/OTim.svelte'
+  import SapXepHang from '../chung/SapXepHang.svelte'
   import Skeleton from '../chung/Skeleton.svelte'
   import HanDung from './HanDung.svelte'
   import { chuLoi } from '../lib/api'
@@ -16,19 +21,20 @@
   import { chuHan, conMay } from '../lib/han'
   import { hang } from '../lib/hang.svelte'
   import { LOC_TRONG, locHang, sapHet, type BoLocHang, type Nhanh } from '../lib/loc'
+  import { dangLoc, locTrong, taoLoc } from '../lib/loc_them'
   import { mang } from '../lib/mang.svelte'
   import { ngheMayQuet } from '../lib/may_quet'
   import { hienSo, hienTien } from '../lib/tien'
   import { toast } from '../lib/toast'
   let { hien }: { hien: boolean } = $props()
   const luoiCu = (() => { try { return localStorage.getItem('luoi') === '1' } catch { return false } })()
-  let loc = $state<BoLocHang>({ ...LOC_TRONG }), so = $state(40), loi = $state(''), luoi = $state(luoiCu)
-  const nhom = $derived(hang.nhom.includes(loc.nhom) ? loc.nhom : '') // nhóm vừa đổi tên hoặc xoá thì coi như không lọc
-  const kq = $derived(locHang(hang.ds, { ...loc, nhom }))
+  let loc = $state<BoLocHang>({ ...LOC_TRONG, nguoc: false }), them = $state(locTrong()), moLoc = $state(false), moSap = $state(false), so = $state(40), loi = $state(''), luoi = $state(luoiCu)
+  const nhom = $derived(them.nhom.filter((n) => !n || hang.nhom.includes(n))) // nhóm vừa đổi tên hoặc xoá thì bỏ khỏi bộ lọc
+  const tim = $derived(locHang(hang.ds, loc)), kq = $derived(tim.filter(taoLoc({ ...them, nhom }))), soLoc = $derived(dangLoc(them).length)
   const soHet = $derived(hang.ds.filter(sapHet).length)
   const TAB: [Nhanh, string][] = [['tat_ca', 'Sản phẩm'], ['gan_han', 'Hạn dùng'], ['sap_het', 'Sắp hết'], ['dang_an', 'Ngừng bán']]
   const dem = (id: Nhanh) => (id === 'gan_han' ? hang.soGanHan : id === 'sap_het' ? soHet : 0)
-  $effect(() => { void [loc.chu, loc.nhanh, loc.nhom, loc.sap]; so = 40 })
+  $effect(() => { void [loc.chu, loc.nhanh, loc.sap, loc.nguoc, JSON.stringify(them)]; so = 40 })
   $effect(() => {
     if (!hien) return
     return ngheMayQuet((ma) => { const sp = hang.theoBarcode(ma); di(sp ? `hang/nhap/${sp.id}` : `hang/moi?ma=${encodeURIComponent(ma)}`) })
@@ -42,9 +48,10 @@
     <div class="flex overflow-x-auto [scrollbar-width:none]">{#each TAB as [id, ten] (id)}<button class="mt" aria-pressed={loc.nhanh === id} onclick={() => (loc.nhanh = id)}>{ten}{#if dem(id)}<span class="ml-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold {id === 'gan_han' ? 'bg-loi text-white' : 'bg-canh-bao-nen text-canh-bao'}">{dem(id)}</span>{/if}</button>{/each}</div>
     {#if loc.nhanh !== 'gan_han'}
       <div class="flex items-center gap-1 p-2"><OTim bind:giaTri={loc.chu} />
-        <label class="nut-tron relative {loc.sap !== 'ten' ? 'text-chinh' : ''}"><ArrowUpDown size={22} /><select class="absolute inset-0 size-full cursor-pointer opacity-0" bind:value={loc.sap} aria-label="Sắp xếp"><option value="ten">Theo tên</option><option value="gia">Giá thấp trước</option><option value="ton">Tồn ít trước</option><option value="moi">Mới sửa trước</option></select></label>
+        <button class="nut-tron relative {soLoc ? 'text-chinh' : ''}" onclick={() => (moLoc = true)} aria-label="Bộ lọc"><ListFilter size={22} />{#if soLoc}<span class="absolute top-1 right-0.5 min-w-4 rounded-full bg-chinh px-1 text-center text-[10px] leading-4 font-bold text-white">{soLoc}</span>{/if}</button>
+        <button class="nut-tron {loc.sap !== 'ten' || loc.nguoc ? 'text-chinh' : ''}" onclick={() => (moSap = true)} aria-label="Sắp xếp"><ArrowUpDown size={22} /></button>
         <button class="nut-tron" onclick={doiKieu} aria-label={luoi ? 'Xem dạng danh sách' : 'Xem dạng lưới'}>{#if luoi}<List size={22} />{:else}<LayoutGrid size={22} />{/if}</button></div>
-      {#if hang.ds.length}<div class="flex gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:none]"><button class="chip" aria-pressed={!nhom} onclick={() => (loc.nhom = '')}>Mọi nhóm</button>{#each hang.nhom as n (n)}<button class="chip" aria-pressed={nhom === n} onclick={() => (loc.nhom = nhom === n ? '' : n)}>{n}</button>{/each}<button class="chip inline-flex items-center gap-1 text-chinh" onclick={() => di('quan-ly/nhom')}><Tags size={16} />Quản lý nhóm</button></div>{/if}
+      {#if hang.ds.length}<div class="flex gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:none]"><button class="chip" aria-pressed={!nhom.length} onclick={() => (them.nhom = [])}>Mọi nhóm</button>{#each hang.nhom as n (n)}<button class="chip" aria-pressed={nhom.includes(n)} onclick={() => (them.nhom = nhom.length === 1 && nhom[0] === n ? [] : [n])}>{n}</button>{/each}<button class="chip inline-flex items-center gap-1 text-chinh" onclick={() => di('quan-ly/nhom')}><Tags size={16} />Quản lý nhóm</button></div>{/if}
     {/if}
   </header>
   {#if loc.nhanh === 'gan_han'}<div class="min-h-0 flex-1"><HanDung nhung /></div>
@@ -54,7 +61,8 @@
         {#if loi || !mang.coMang}<div class="p-8 text-center"><p class="mb-3 text-loi">Chưa tải được danh sách hàng</p><button class="nut-phu" onclick={tai}>Thử lại</button></div>{:else}<div class="p-2"><Skeleton dong={8} /></div>{/if}
       {:else}
         <div class="flex min-h-10 items-center justify-between px-3 text-mo"><span>Số lượng: <b class="text-chu">{kq.length}</b></span>
-          {#if loc.chu || nhom}<button class="min-h-10 px-2 font-semibold text-chinh" onclick={() => { loc.chu = loc.nhom = '' }}>Xoá lọc</button>{:else}<button class="min-h-10 px-2 font-semibold text-chinh" onclick={tai}>Tải lại</button>{/if}</div>
+          {#if loc.chu || soLoc}<button class="min-h-10 px-2 font-semibold text-chinh" onclick={() => { loc.chu = ''; them = locTrong() }}>Xoá lọc</button>{:else}<button class="min-h-10 px-2 font-semibold text-chinh" onclick={tai}>Tải lại</button>{/if}</div>
+        {#if soLoc > nhom.length || nhom.length > 1}<div class="px-3 pb-2"><NhanLoc bind:l={them} /></div>{/if}
         {#if luoi}<div class="grid grid-cols-3 gap-2 px-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">{#each kq.slice(0, so) as sp (sp.id)}<OHang {sp} bam={() => di(`hang/ct/${sp.id}`)} />{/each}</div>
         {:else}<div class="divide-y divide-vien border-y border-vien bg-white">
           {#each kq.slice(0, so) as sp (sp.id)}
@@ -70,3 +78,5 @@
     <button class="absolute right-4 bottom-6 flex size-14 items-center justify-center rounded-full bg-chinh text-white shadow-lg active:scale-95" disabled={!mang.coMang} onclick={() => di('hang/moi')} aria-label="Thêm hàng mới"><Plus size={28} /></button>
   {/if}
 </div>
+{#if moLoc}<LocHang bind:l={them} ds={tim} onDong={() => (moLoc = false)} />{/if}
+{#if moSap}<HopThoai tieuDe="Sắp xếp" onDong={() => (moSap = false)}><SapXepHang {loc} /><button class="nut-chinh mt-3 w-full" onclick={() => (moSap = false)}>Xong</button></HopThoai>{/if}

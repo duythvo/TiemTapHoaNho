@@ -14,3 +14,12 @@ export function dieuKien(l: LocHoaDon, cuoi: { thoi_gian: string; id: string } |
   if (cuoi) d.push(ghep('(thoi_gian < {:t} || (thoi_gian = {:t} && id < {:i}))', { t: cuoi.thoi_gian, i: cuoi.id }))
   return d.join(' && ')
 }
+/** Các số trang cần hiện: đầu, cuối, quanh trang đang xem; 0 là dấu ba chấm. */
+export function dayTrang(trang: number, tong: number): number[] {
+  const kq: number[] = []
+  for (let i = 1; i <= tong; i++) {
+    if (i === 1 || i === tong || Math.abs(i - trang) <= 1 || tong <= 5) kq.push(i)
+    else if (kq.at(-1) !== 0) kq.push(0)
+  }
+  return kq
+}

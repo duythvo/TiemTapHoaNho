@@ -1,6 +1,6 @@
 import * as X from 'xlsx'
 import { chuanHoa } from './barcode'
-import { docNgay } from './han'
+import { docNgay, hienNgay } from './han'
 import { loiGia, nghiGia, nghiHan, nghiMa, nghiSo } from './kiem_tra'
 import { boDau, gonTen, timNhom, type SanPham } from './loc'
 import { docSo, docTien } from './tien'
@@ -83,5 +83,19 @@ export function fileMau(): ArrayBuffer {
   ws['!ref'] = 'A1:J501'
   ws['!cols'] = [34, 18, 12, 12, 10, 10, 12, 14, 14, 14].map((wch) => ({ wch }))
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Hàng hoá')
+  return X.write(wb, { type: 'array', bookType: 'xlsx' })
+}
+
+/** Cột trùng tên với file mẫu nên sửa giá xong nhập lại được. Riêng tồn ghi "Tồn hiện tại" để lúc nhập lại không bị cộng thêm vào kho. */
+export function xuatExcel(ds: SanPham[]): ArrayBuffer {
+  const ws = X.utils.aoa_to_sheet([['Tên hàng', 'Mã vạch', 'Giá bán', 'Giá nhập', 'Đơn vị', 'Tồn hiện tại', 'Báo sắp hết', 'Nhóm', 'Vị trí', 'Hạn dùng', 'Tình trạng'],
+    ...ds.map((x) => [x.ten, x.barcode, x.gia_ban, x.gia_nhap || '', x.don_vi, x.ton, x.muc_sap_het || '', x.nhom, x.vi_tri, hienNgay(x.han_dung), x.dang_ban ? 'Đang bán' : 'Ngừng bán'])])
+  for (let r = 1; r <= ds.length; r++) {
+    ws[X.utils.encode_cell({ r, c: 1 })].z = '@' // mã vạch là chữ, không mất số 0 đầu
+    for (const c of [2, 3]) { const o = ws[X.utils.encode_cell({ r, c })]; if (o?.t === 'n') o.z = '#,##0' }
+  }
+  ws['!cols'] = [38, 18, 12, 12, 10, 13, 12, 18, 16, 13, 12].map((wch) => ({ wch }))
+  ws['!autofilter'] = { ref: ws['!ref']! }
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sản phẩm')
   return X.write(wb, { type: 'array', bookType: 'xlsx' })
 }

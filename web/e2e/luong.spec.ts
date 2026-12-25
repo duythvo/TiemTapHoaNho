@@ -1,3 +1,4 @@
+import * as XLSX from 'xlsx'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
@@ -243,4 +244,23 @@ test('quét bán gặp mã lạ: thêm hàng xong vào đơn luôn, ảnh lỗi 
   await expect(page.getByText(`Đã thêm ${n} vào đơn`)).toBeVisible(); const xem = page.getByRole('button', { name: /Xem đơn \(1 món\)/ }); await expect(xem).toContainText('12.000đ'); await xem.click()
   await expect(page.getByText('Xác nhận đơn')).toBeVisible(); await expect(page.getByLabel(`Bỏ ${n}`)).toHaveCount(1); await page.getByRole('button', { name: 'Bán nhanh' }).click(); await expect(page.getByText(/Đã lưu HD/)).toBeVisible()
   const [s] = await mc.ds('san_pham', `ten='${n}'`); expect(s).toMatchObject({ barcode: ma, ton: 23, hinh: expect.stringMatching(/jpg$/) }); expect((await mc.ds('hoa_don_chi_tiet', `san_pham='${s.id}'`)).map((x) => x.so_luong)).toEqual([1])
+})
+test('bảng hàng: phân trang, chọn nhiều trang, xuất Excel từng kiểu', async ({ page, mc }) => {
+  const k = mc.khoa(); for (let i = 10; i < 35; i++) await mc.themHang({ ten: `Xuất ${k} ${i}`, barcode: '0' + k.replace(/\D/g, '') + String(Date.now()).slice(-6) + i, dang_ban: i !== 34 })
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: () => false }) }); await vao(page, mc); await di(page, 'quan-ly/hang'); await page.getByLabel('Tìm tên hoặc mã vạch').fill('Xuất ' + k)
+  const xuat = async (ten: string) => { await page.getByRole('button', { name: 'Xuất Excel' }).click(); const cho = page.waitForEvent('download'); await page.getByRole('dialog').getByRole('button', { name: ten }).click(); const f = await cho; expect(f.suggestedFilename()).toMatch(/^san-pham-\d{4}-\d\d-\d\d\.xlsx$/); const ws = XLSX.read(readFileSync(await f.path())).Sheets['Sản phẩm']; await expect(page.getByRole('dialog')).toHaveCount(0); return XLSX.utils.sheet_to_json<Record<string, string>>(ws).map((x) => x['Tên hàng']) }
+  await expect(page.getByText('1–20 trong 24 món')).toBeVisible(); expect(await xuat('Trang này')).toHaveLength(20); expect(await xuat('Kết quả đang lọc')).toHaveLength(24)
+  expect((await xuat('Toàn bộ sản phẩm')).length).toBe((await mc.ds('san_pham', 'da_xoa=false')).length)
+  await page.getByLabel('Số món mỗi trang').selectOption('10'); await expect(page.locator('tbody tr')).toHaveCount(10); await page.getByLabel(`Chọn Xuất ${k} 11`).check(); await page.getByLabel('Trang 3').click(); await expect(page.locator('tbody tr')).toHaveCount(4)
+  await page.getByLabel('Chọn cả trang').check(); await page.getByLabel(`Chọn Xuất ${k} 33`).uncheck(); await expect(page.getByText('Đã chọn 4')).toBeVisible(); expect(await xuat('Các món đã chọn')).toEqual([11, 30, 31, 32].map((i) => `Xuất ${k} ${i}`))
+  await page.getByRole('button', { name: 'Bỏ chọn' }).click(); await page.getByRole('button', { name: 'Xuất Excel' }).click(); await expect(page.getByRole('button', { name: 'Các món đã chọn' })).toBeDisabled()
+})
+test('lọc chi tiết và sắp xếp ở bảng hàng và trang Hàng hoá', async ({ page, mc }) => {
+  const k = mc.khoa(), N = 'Lọc ' + k, them = (t: string, o: object) => mc.themHang({ ten: `${t} ${k}`, ...o }); await them('An', { han_dung: '2020-01-01', gia_ban: 30000, nhom: N }); await them('Bi', { han_dung: '2099-01-01', gia_ban: 10000, nhom: N }); await them('Cu', { gia_ban: 20000, gia_nhap: 19000 })
+  await vao(page, mc); await di(page, 'quan-ly/hang'); await page.getByLabel('Tìm tên hoặc mã vạch').fill(k); const dong = page.locator('tbody tr'), ten = async () => (await dong.allInnerTexts()).map((x) => x.trim().slice(0, 2)).join(' '), hop = page.getByRole('dialog')
+  const cot = page.getByRole('columnheader', { name: 'Giá bán' }).getByRole('button'); await cot.click(); await expect.poll(ten).toBe('Bi Cu An'); await cot.click(); await expect.poll(ten).toBe('An Cu Bi')
+  await page.getByLabel('Sắp xếp theo').selectOption('han'); await expect.poll(ten).toBe('An Bi Cu')
+  await page.getByRole('button', { name: 'Bộ lọc' }).click(); await expect(hop.getByRole('button', { name: `${N} 2` })).toBeVisible(); await hop.getByRole('button', { name: `${N} 2` }).click(); await hop.getByRole('button', { name: 'Đã quá hạn 1' }).click(); await hop.getByRole('button', { name: 'Xem 1 món' }).click(); await expect.poll(ten).toBe('An')
+  await page.getByLabel('Bỏ lọc Đã quá hạn').click(); await expect.poll(ten).toBe('An Bi'); await page.getByRole('button', { name: 'Xoá hết' }).click(); await expect(dong).toHaveCount(3)
+  await di(page, 'hang'); await page.getByLabel('Tìm tên hàng').last().fill(k); await expect(page.getByText('Số lượng: 3')).toBeVisible(); await page.getByRole('button', { name: 'Bộ lọc' }).click(); await hop.getByRole('button', { name: 'Lãi dưới 10% 1' }).click(); await hop.getByRole('button', { name: 'Xem 1 món' }).click(); await expect(page.getByText('Số lượng: 1')).toBeVisible(); await page.getByLabel('Bỏ lọc Lãi dưới 10%').click(); await expect(page.getByText('Số lượng: 3')).toBeVisible()
 })

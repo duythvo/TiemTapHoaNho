@@ -6,6 +6,7 @@
   import { hienNgay } from '../../lib/han'
   import { hang } from '../../lib/hang.svelte'
   import { mang } from '../../lib/mang.svelte'
+  import { taiFile } from '../../lib/tai_file'
   import { hienSo, hienTien } from '../../lib/tien'
   import { toast } from '../../lib/toast'
   let kq = $state.raw<KetQuaDoc | null>(null), ten = $state(''), khoa = '', gui = $state(false), cho = $state(false), xem = $state(50)
@@ -21,7 +22,7 @@
       kq = null; cho = false; toast.thanhCong(`Đã thêm ${r.them}, cập nhật ${r.cap_nhat} món`); hang.tai().catch(() => {})
     } catch (x) { cho = laLoiMang(x); toast.loi(cho ? 'Mất mạng giữa chừng. Bấm Lưu lại lần nữa, không bị cộng hai lần' : chuLoi(x)) } finally { gui = false }
   }
-  function taiMau() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileMau()])); a.download = 'mau-nhap-hang.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
+  const taiMau = () => taiFile(fileMau(), 'mau-nhap-hang.xlsx')
 </script>
 <div class="space-y-4">
   <div class="the space-y-3 p-4"><p>Tải file mẫu, điền hàng vào rồi chọn file. Hàng trùng mã vạch sẽ được cập nhật và <b>cộng thêm</b> số lượng.</p>
