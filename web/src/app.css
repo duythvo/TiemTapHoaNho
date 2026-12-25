@@ -29,6 +29,7 @@
   .nut-loi { @apply border border-loi bg-white text-loi; }
   .nut-tron { @apply inline-flex size-12 shrink-0 items-center justify-center rounded-xl; }
   .o { @apply min-h-12 w-full rounded-xl border border-vien bg-white px-3 py-2; }
+  select.o { appearance: none; padding-right: 2.2rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7rem center / 1.2rem; }
   .the { @apply rounded-2xl border border-vien bg-white; }
   .nhan { @apply mb-1 block text-base font-medium text-mo; }
   .so { font-variant-numeric: tabular-nums; }
@@ -36,6 +37,10 @@
   .mt[aria-pressed='true'] { @apply border-chinh font-semibold text-chinh; }
   .chip { @apply min-h-9 shrink-0 rounded-full border border-vien bg-white px-3 text-sm font-medium whitespace-nowrap; }
   .chip[aria-pressed='true'] { @apply border-chinh bg-chinh text-white; }
+  .keo-gia input { @apply pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent; touch-action: pan-y; }
+  .keo-gia input::-webkit-slider-runnable-track { @apply h-full appearance-none bg-transparent; }
+  .keo-gia input::-webkit-slider-thumb { @apply pointer-events-auto mt-2 size-7 appearance-none rounded-full border-2 border-chinh bg-white shadow; }
+  .keo-gia input::-moz-range-thumb { @apply pointer-events-auto size-6 rounded-full border-2 border-chinh bg-white shadow; }
   .cuon { @apply overflow-y-auto overflow-x-hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -15,6 +15,9 @@ export const TEN = {
   lai: { '': 'Tất cả', sai: 'Bán không lãi', thap: 'Lãi dưới 10%', vua: 'Lãi 10–25%', cao: 'Lãi trên 25%', chua: 'Chưa ghi giá nhập' },
   thieu: { hinh: 'Ảnh', barcode: 'Mã vạch', nhom: 'Nhóm', vi_tri: 'Chỗ để', han_dung: 'Hạn dùng', gia_nhap: 'Giá nhập' }
 } as const
+const MOC = [0, 1000, 2000, 5000, 10000, 15000, 20000, 30000, 50000, 70000, 100000, 150000, 200000, 300000, 500000, 1e6, 2e6, 5e6, 1e7]
+/** Các mốc của thanh kéo giá: dày ở giá thấp, dừng ở mốc đầu tiên phủ được món đắt nhất. */
+export const mocGia = (lonNhat: number) => { const i = MOC.findIndex((m) => m >= Math.max(lonNhat, 10000)); return i < 0 ? MOC : MOC.slice(0, i + 1) }
 /** Lãi so với giá nhập, 0.1 là 10%. Chưa ghi giá nhập thì null. */
 export const tiLeLai = (x: SanPham) => (x.gia_nhap ? (x.gia_ban - x.gia_nhap) / x.gia_nhap : null)
 

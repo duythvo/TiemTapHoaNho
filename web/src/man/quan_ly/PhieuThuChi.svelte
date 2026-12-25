@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ClientResponseError, type RecordModel } from 'pocketbase'
+  import Pencil from '@lucide/svelte/icons/pencil'
   import HopThoai from '../../chung/HopThoai.svelte'
   import ONgay from '../../chung/ONgay.svelte'
   import { chuLoi, mo, pb, taoKhoa } from '../../lib/api'
@@ -11,6 +12,9 @@
   const NHOM = { chi: ['Nhập hàng', 'Điện nước', 'Mặt bằng', 'Thuế phí', 'Đồ dùng', 'Khác'], thu: ['Nhà cung cấp trả lại', 'Bán ve chai', 'Khác'] }
   // svelte-ignore state_referenced_locally
   let tien = $state(cu ? String(cu.so_tien) : ''), nhom = $state(cu?.nhom ?? NHOM[loai][0]), ghiChu = $state(cu?.ghi_chu ?? ''), ngay = $state(cu?.ngay ?? homNay()), gui = $state(false), hoiXoa = $state(false)
+  // svelte-ignore state_referenced_locally
+  let sua = $state(!cu) // khoản đã có thì xem trước, bấm Sửa mới sửa được
+  function veXem() { tien = String(cu!.so_tien); nhom = cu!.nhom; ghiChu = cu!.ghi_chu; ngay = cu!.ngay; sua = false }
   const khoa = taoKhoa(), n = $derived(docTien(tien)), chu = $derived(loai === 'thu' ? 'khoản thu' : 'khoản chi')
   // svelte-ignore state_referenced_locally
   const dau = JSON.stringify([cu ? cu.so_tien : null, nhom, ghiChu, ngay]), coDoi = $derived(JSON.stringify([n, nhom, ghiChu, ngay]) !== dau || (!!tien && n === null))
@@ -30,9 +34,13 @@
     }
   }, `Đã lưu ${chu} ${hienTien(n!)}${ngay === homNay() ? '' : ` ngày ${hienNgay(ngay)}`}`)
 </script>
-<HopThoai tieuDe={cu ? `Sửa ${chu}` : `Thêm ${chu}`} giu={coDoi} {onDong}>
+<HopThoai tieuDe={!cu ? `Thêm ${chu}` : sua ? `Sửa ${chu}` : loai === 'thu' ? 'Khoản thu' : 'Khoản chi'} giu={coDoi} {onDong}>
   {#if hoiXoa}
     <p class="mb-3">Xoá {chu} {hienTien(cu!.so_tien)} này?</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoiXoa = false)}>Không</button><button class="nut-loi" disabled={gui} onclick={() => chay(() => bang.delete(cu!.id, mo), `Đã xoá ${chu}`)}>Xoá</button></div>
+  {:else if cu && !sua}
+    <p class="so mb-3 text-center text-3xl font-bold break-words {loai === 'thu' ? 'text-chinh' : 'text-loi'}">{hienTien(cu.so_tien)}</p>
+    <dl class="mb-4 space-y-2">{#each [['Loại', cu.nhom || 'Khác'], ['Ghi chú', cu.ghi_chu || 'Không có'], ['Ngày', hienNgay(cu.ngay)], ['Người ghi', cu.expand?.nguoi_tao?.name ?? '']] as [t, v] (t)}{#if v}<div class="flex justify-between gap-4"><dt class="shrink-0 text-mo">{t}</dt><dd class="so text-right font-medium break-words">{v}</dd></div>{/if}{/each}</dl>
+    <div class="grid grid-cols-2 gap-2"><button type="button" class="nut-loi" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)}>Xoá</button><button type="button" class="nut-chinh" disabled={!mang.coMang} onclick={() => (sua = true)}><Pencil size={20} />Sửa</button></div>
   {:else}
     <form class="space-y-3" onsubmit={(e) => { e.preventDefault(); if (n && ngay) luu() }}>
       <!-- svelte-ignore a11y_autofocus -->
@@ -40,8 +48,7 @@
       <div class="flex flex-wrap gap-2">{#each [...new Set([...NHOM[loai], nhom])] as x (x)}<button type="button" class="chip" aria-pressed={nhom === x} onclick={() => (nhom = x)}>{x}</button>{/each}</div>
       <div><label class="nhan" for="tc-ghi">Ghi chú</label><input id="tc-ghi" class="o" maxlength="500" placeholder="VD: tiền điện tháng 12" bind:value={ghiChu} /></div>
       <div><label class="nhan" for="tc-ngay">Ngày</label><ONgay id="tc-ngay" giaTri={ngay} toiDa={homNay()} doi={(v) => (ngay = v)} /></div>
-      <button class="nut-chinh w-full" disabled={!n || !ngay || gui || !mang.coMang || (!!cu && !coDoi)}>{gui ? 'Đang lưu…' : cu ? 'Lưu thay đổi' : 'Lưu'}</button>
-      {#if cu}<button type="button" class="nut-loi w-full" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)}>Xoá</button>{/if}
+      <div class="grid gap-2 {cu ? 'grid-cols-2' : ''}">{#if cu}<button type="button" class="nut-phu" disabled={gui} onclick={veXem}>Không sửa nữa</button>{/if}<button class="nut-chinh" disabled={!n || !ngay || gui || !mang.coMang || (!!cu && !coDoi)}>{gui ? 'Đang lưu…' : cu ? 'Lưu thay đổi' : 'Lưu'}</button></div>
     </form>
   {/if}
 </HopThoai>
