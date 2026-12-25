@@ -11,6 +11,7 @@
   import { giuDangNhap } from './lib/api'
   import MaQR from './chung/MaQR.svelte'
   import { qr } from './lib/qr.svelte'
+  import { banMoi, DUONG_MOI, theoDoiBanMoi, vuaTaiMoi } from './lib/ban_moi.svelte'
   import { di, duong, thay } from './lib/duong.svelte'
   import { gio } from './lib/gio.svelte'
   import { hang } from './lib/hang.svelte'
@@ -22,7 +23,9 @@
   import HoaDon from './man/HoaDon.svelte'
   import LopPhu from './man/LopPhu.svelte'
 
-  const { needRefresh, updateServiceWorker } = useRegisterSW()
+  const { needRefresh, updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_, r) => theoDoiBanMoi(r) })
+  // Vừa tải thẳng bản mới từ mạng thì bỏ luôn bản cũ, không hỏi thêm lần nữa
+  $effect(() => { if (vuaTaiMoi && $needRefresh) updateServiceWorker(true) })
   const tab = $derived(['ban', 'hang', 'hoa-don', 'quan-ly'].includes(duong.phan[0]) ? duong.phan[0] : 'ban')
   const TAB = [{ id: 'ban', ten: 'Bán hàng', Icon: ShoppingCart }, { id: 'hang', ten: 'Hàng hoá', Icon: Package }, null, { id: 'hoa-don', ten: 'Đơn hàng', Icon: ReceiptText }, { id: 'quan-ly', ten: 'Quản lý', Icon: ChartColumn }]
   const phu = $derived(duong.phan.length > 1)
@@ -46,8 +49,8 @@
 <Toaster position="top-center" richColors closeButton offset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }} mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }} toastOptions={{ style: 'font-size:1rem' }} />
 <div class="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
   <ThanhTren />
-  {#if $needRefresh}
-    <button class="bg-chinh-nhat px-3 py-2 text-base font-semibold text-chinh-dam" onclick={() => updateServiceWorker(true)}>Có bản mới. Bấm để cập nhật</button>
+  {#if $needRefresh || banMoi.ket}
+    <button class="bg-chinh-nhat px-3 py-2 text-base font-semibold text-chinh-dam" onclick={() => ($needRefresh ? updateServiceWorker(true) : location.assign(DUONG_MOI))}>Có bản mới. Bấm để cập nhật</button>
   {/if}
   {#if !phien.nguoi}
     <DangNhap />
