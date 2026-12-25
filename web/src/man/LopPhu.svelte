@@ -19,6 +19,7 @@
 {#if viec.startsWith('quet')}<Quet kieu={goc === 'ban' ? 'ban' : viec === 'quet' ? 'nhap' : 'kiem'} />
 {:else if goc === 'ban' && viec === 'xac-nhan'}<XacNhan />
 {:else if goc === 'ban' && viec === 'nhap'}<DonNhap />
+{:else if goc === 'quan-ly' && (viec === 'nhom-moi' || (viec === 'nhom' && id))}{#await import('./quan_ly/SuaNhom.svelte') then m}<m.default cu={viec === 'nhom' ? id : ''} />{:catch}<DauTrang tieuDe="Nhóm hàng" ve="quan-ly/nhom" /><p class="p-6 text-center">Cần có mạng để mở trang này.</p>{/await}
 {:else if goc === 'quan-ly'}{#await import('./quan_ly/QuanLy.svelte') then m}<m.default muc={viec} {hien} />{:catch}<DauTrang tieuDe="Quản lý" ve="quan-ly" /><p class="p-6 text-center">Cần có mạng để mở trang này.</p>{/await}
 {:else if goc === 'hoa-don'}<ChiTietHoaDon id={viec} />
 {:else if viec === 'han'}<HanDung />

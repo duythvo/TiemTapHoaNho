@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import X from '@lucide/svelte/icons/x'
-  let { tieuDe, onDong, children }: { tieuDe: string; onDong: () => void; children: Snippet } = $props()
+  // giu: đang gõ dở thì chạm ra ngoài không đóng, chỉ nút X mới đóng
+  let { tieuDe, onDong, giu = false, children }: { tieuDe: string; onDong: () => void; giu?: boolean; children: Snippet } = $props()
   let el: HTMLDialogElement
   $effect(() => { el.showModal() })
 </script>
-<dialog bind:this={el} oncancel={(e) => { e.preventDefault(); onDong() }} onclick={(e) => { if (e.target === el) onDong() }}
+<dialog bind:this={el} oncancel={(e) => { e.preventDefault(); onDong() }} onclick={(e) => { if (e.target === el && !giu) onDong() }}
   class="cuon m-auto max-h-[90dvh] w-[min(26rem,calc(100vw-1.5rem))] rounded-2xl bg-white p-0 text-chu backdrop:bg-black/45">
   <div class="p-4">
     <div class="mb-3 flex items-start gap-2">

@@ -35,3 +35,6 @@ export function gop(cu: SanPham[], moi: SanPham[]): SanPham[] {
   for (const x of moi) if (x.da_xoa) m.delete(x.id); else m.set(x.id, taoTim(x))
   return [...m.values()]
 }
+export const gonTen = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
+/** Gõ "nước ngọt" khi đã có "Nước ngọt" thì dùng nhóm có sẵn, không đẻ thêm nhóm trùng. */
+export const timNhom = (ten: string, ds: string[]) => { const t = gonTen(ten).toLowerCase(); return ds.find((n) => gonTen(n).toLowerCase() === t) }

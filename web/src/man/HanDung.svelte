@@ -50,13 +50,13 @@
   </KeoTaiLai>
 </div>
 {#if xl}
-  <HopThoai tieuDe={xl.cach === 'bo_hang' ? 'Đã bỏ hàng' : 'Đã trả lại hàng'} onDong={() => (xl = null)}>
+  <HopThoai tieuDe={xl.cach === 'bo_hang' ? 'Đã bỏ hàng' : 'Đã trả lại hàng'} giu={!!chu || conHang} onDong={() => (xl = null)}>
     <form onsubmit={luu} class="space-y-4"><p class="font-semibold break-words">{xl.sp.ten}</p>
       <div><label class="nhan" for="xsl">Bao nhiêu {xl.sp.don_vi}? (không nhớ thì để trống)</label><input id="xsl" class="o so text-center text-2xl font-bold" inputmode="decimal" autocomplete="off" bind:value={chu} />{#if sl == null || sl < 0}<p class="mt-1 text-base text-loi">Số chưa đúng</p>{/if}</div>
       <div><p class="nhan">Trên kệ còn lô khác không?</p><div class="grid grid-cols-2 gap-2">
         <button type="button" class="nut border {!conHang ? 'border-chinh bg-chinh text-white' : 'border-vien'}" aria-pressed={!conHang} onclick={() => { conHang = false; hanSai = false }}>Hết rồi</button>
         <button type="button" class="nut border {conHang ? 'border-chinh bg-chinh text-white' : 'border-vien'}" aria-pressed={conHang} onclick={() => (conHang = true)}>Còn</button></div></div>
-      {#if conHang}<OHan bind:giaTri={han} bind:sai={hanSai} nhan="Hạn dùng của lô còn lại" />{/if}
+      {#if conHang}<OHan bind:giaTri={han} bind:sai={hanSai} nhan="Hạn dùng của lô còn lại" />{#if !han && !hanSai}<p class="text-canh-bao">Để trống hạn thì app không nhắc món này nữa.</p>{/if}{/if}
       <button class="nut-chinh w-full" disabled={gui || sl == null || sl < 0 || hanSai}>{gui ? 'Đang lưu…' : 'Lưu'}</button></form>
   </HopThoai>
 {/if}

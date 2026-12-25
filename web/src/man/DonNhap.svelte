@@ -102,6 +102,6 @@
 {#if xoa}
   <HopThoai tieuDe="Xoá đơn nháp này?" onDong={() => (xoa = null)}>
     <p class="mb-3 break-words">{xoa.ten_goi || 'Không tên'} · {hienTien(tong(xoa))}{xoa.nguoi_giu ? `. ${xoa.expand?.nguoi_giu?.name} đang mở đơn này.` : ''}</p>
-    <button class="nut-loi w-full" disabled={gui} onclick={xoaDon}>Xoá</button>
+    <div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (xoa = null)}>Không</button><button class="nut-loi" disabled={gui} onclick={xoaDon}>Xoá</button></div>
   </HopThoai>
 {/if}

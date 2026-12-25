@@ -68,7 +68,7 @@
 </div>
 {#if go}<SuaSo tieuDe="Số lượng" kieu="so" dau={sl} onDong={() => (go = false)} onXong={(n) => { sl = n; go = false }} />{/if}
 {#if an}
-  <HopThoai tieuDe="Hàng này đang ẩn" onDong={() => (an = null)}>
+  <HopThoai tieuDe="Món này đang ngừng bán" onDong={() => (an = null)}>
     <p class="mb-3 break-words">{an.ten} · {hienTien(an.gia_ban)}</p>
     <button class="nut-chinh w-full" disabled={gui || !mang.coMang} onclick={banLai}>Bán lại hàng này</button>
   </HopThoai>

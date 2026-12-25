@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import { chuanHoa, taoChongLap } from './barcode'
 import { chiaHan, chonHan, docNgay, homNay, ngayVN } from './han'
-import { gop, LOC_TRONG, locHang, taoTim, timHang, type SanPham } from './loc'
+import { gop, LOC_TRONG, locHang, taoTim, timHang, type SanPham, timNhom } from './loc'
 import { taoBoGom } from './may_quet'
 import { docSo, docTien, hienTien, menhGia, thanhTien } from './tien'
 
@@ -47,4 +47,7 @@ test('máy quét bàn phím', () => {
   const f = vi.fn(), g = taoBoGom(f)
   ;[...'8934563138165'].forEach((c, i) => g(c, i * 10)); g('Enter', 135); expect(f).toHaveBeenCalledWith('8934563138165')
   ;[...'12345678'].forEach((c, i) => g(c, 5000 + i * 200)); g('Enter', 7000); expect(f).toHaveBeenCalledTimes(1)
+})
+test('nhóm trùng tên chỉ khác chữ hoa, khoảng trắng, kiểu gõ dấu', () => {
+  expect(timNhom(' nước  NGỌT ', ['Mì', 'Nước ngọt'])).toBe('Nước ngọt'); expect(timNhom('Nước ngọt'.normalize('NFD'), ['Nước ngọt'])).toBe('Nước ngọt'); expect(timNhom('Nuoc ngot', ['Nước ngọt'])).toBeUndefined()
 })

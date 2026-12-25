@@ -2,7 +2,7 @@
   import { ClientResponseError, type RecordModel } from 'pocketbase'
   import HopThoai from '../../chung/HopThoai.svelte'
   import { chuLoi, mo, pb, taoKhoa } from '../../lib/api'
-  import { homNay } from '../../lib/han'
+  import { hienNgay, homNay } from '../../lib/han'
   import { mang, phien } from '../../lib/mang.svelte'
   import { docTien, hienTien } from '../../lib/tien'
   import { toast } from '../../lib/toast'
@@ -11,6 +11,8 @@
   // svelte-ignore state_referenced_locally
   let tien = $state(cu ? String(cu.so_tien) : ''), nhom = $state(cu?.nhom ?? NHOM[loai][0]), ghiChu = $state(cu?.ghi_chu ?? ''), ngay = $state(cu?.ngay ?? homNay()), gui = $state(false), hoiXoa = $state(false)
   const khoa = taoKhoa(), n = $derived(docTien(tien)), chu = $derived(loai === 'thu' ? 'khoản thu' : 'khoản chi')
+  // svelte-ignore state_referenced_locally
+  const dau = JSON.stringify([cu ? cu.so_tien : null, nhom, ghiChu, ngay]), coDoi = $derived(JSON.stringify([n, nhom, ghiChu, ngay]) !== dau || (!!tien && n === null))
   const bang = pb.collection('thu_chi')
   async function chay(viec: () => Promise<unknown>, xong: string) {
     gui = true
@@ -25,9 +27,9 @@
       const [r] = (await bang.getList(1, 1, { filter: pb.filter('khoa = {:k}', { k: khoa }), ...mo })).items
       await bang.update(r.id, du, mo)
     }
-  }, `Đã lưu ${chu} ${hienTien(n!)}`)
+  }, `Đã lưu ${chu} ${hienTien(n!)}${ngay === homNay() ? '' : ` ngày ${hienNgay(ngay)}`}`)
 </script>
-<HopThoai tieuDe={cu ? `Sửa ${chu}` : `Thêm ${chu}`} {onDong}>
+<HopThoai tieuDe={cu ? `Sửa ${chu}` : `Thêm ${chu}`} giu={coDoi} {onDong}>
   {#if hoiXoa}
     <p class="mb-3">Xoá {chu} {hienTien(cu!.so_tien)} này?</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoiXoa = false)}>Không</button><button class="nut-loi" disabled={gui} onclick={() => chay(() => bang.delete(cu!.id, mo), `Đã xoá ${chu}`)}>Xoá</button></div>
   {:else}
@@ -37,7 +39,7 @@
       <div class="flex flex-wrap gap-2">{#each [...new Set([...NHOM[loai], nhom])] as x (x)}<button type="button" class="chip" aria-pressed={nhom === x} onclick={() => (nhom = x)}>{x}</button>{/each}</div>
       <div><label class="nhan" for="tc-ghi">Ghi chú</label><input id="tc-ghi" class="o" maxlength="500" placeholder="VD: tiền điện tháng 12" bind:value={ghiChu} /></div>
       <div><label class="nhan" for="tc-ngay">Ngày</label><input id="tc-ngay" type="date" class="o" max={homNay()} required bind:value={ngay} /></div>
-      <button class="nut-chinh w-full" disabled={!n || !ngay || gui || !mang.coMang}>{gui ? 'Đang lưu…' : 'Lưu'}</button>
+      <button class="nut-chinh w-full" disabled={!n || !ngay || gui || !mang.coMang || (!!cu && !coDoi)}>{gui ? 'Đang lưu…' : cu ? 'Lưu thay đổi' : 'Lưu'}</button>
       {#if cu}<button type="button" class="nut-loi w-full" disabled={gui || !mang.coMang} onclick={() => (hoiXoa = true)}>Xoá</button>{/if}
     </form>
   {/if}

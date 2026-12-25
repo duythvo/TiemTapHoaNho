@@ -41,9 +41,8 @@ class KhoHang {
     if (await khoMay.ghi('hang', { ds: this.ds, moc: mocMoi, luc: this.luc })) this.#moc = mocMoi
     else this.#moc = mocMoi // không lưu được vào máy thì mốc chỉ sống trong phiên này
   }
-  va(sp: Partial<SanPham> & { id: string }) {
-    const cu = this.theoId.get(sp.id)
-    this.ds = gop(this.ds, [{ ...(cu ?? {}), ...sp } as SanPham])
+  va(...ds: (Partial<SanPham> & { id: string })[]) {
+    this.ds = gop(this.ds, ds.map((sp) => ({ ...(this.theoId.get(sp.id) ?? {}), ...sp }) as SanPham))
   }
   tim(chu: string) { return timHang(this.dangBan, chu) }
   theoBarcode(ma: string) { return this.#theoMa.get(chuanHoa(ma)) }

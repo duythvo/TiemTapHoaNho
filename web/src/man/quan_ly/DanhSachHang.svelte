@@ -8,12 +8,12 @@
   import { hienSo, hienTien } from '../../lib/tien'
   const MOI = 50
   let loc = $state<BoLocHang>({ ...LOC_TRONG }), trang = $state(1)
-  const kq = $derived(locHang(hang.ds, loc)), so = $derived(Math.max(1, Math.ceil(kq.length / MOI))), xem = $derived(kq.slice((trang - 1) * MOI, trang * MOI))
+  const kq = $derived(locHang(hang.ds, { ...loc, nhom: hang.nhom.includes(loc.nhom) ? loc.nhom : '' })), so = $derived(Math.max(1, Math.ceil(kq.length / MOI))), xem = $derived(kq.slice((trang - 1) * MOI, trang * MOI))
   $effect(() => { void [loc.chu, loc.nhanh, loc.nhom, loc.sap]; trang = 1 })
 </script>
 <div class="space-y-3">
   <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]"><OTim bind:giaTri={loc.chu} goi="Tìm tên hoặc mã vạch" />
-    <select class="o" bind:value={loc.nhanh} aria-label="Lọc"><option value="tat_ca">Đang bán</option><option value="sap_het">Sắp hết</option><option value="gan_han">Gần hết hạn</option><option value="dang_an">Đang ẩn</option></select>
+    <select class="o" bind:value={loc.nhanh} aria-label="Lọc"><option value="tat_ca">Đang bán</option><option value="sap_het">Sắp hết</option><option value="gan_han">Gần hết hạn</option><option value="dang_an">Ngừng bán</option></select>
     <select class="o" bind:value={loc.nhom} aria-label="Nhóm"><option value="">Mọi nhóm</option>{#each hang.nhom as n (n)}<option value={n}>{n}</option>{/each}</select>
     <select class="o" bind:value={loc.sap} aria-label="Sắp xếp"><option value="ten">Theo tên</option><option value="gia">Giá thấp trước</option><option value="ton">Tồn ít trước</option><option value="moi">Mới sửa trước</option></select></div>
   <div class="flex flex-wrap items-center justify-between gap-2"><p class="text-mo">{kq.length} món</p><button class="nut-chinh" onclick={() => di('hang/moi')}>Thêm hàng</button></div>

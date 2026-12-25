@@ -14,6 +14,7 @@
   import ScanBarcode from '@lucide/svelte/icons/scan-barcode'
   import Store from '@lucide/svelte/icons/store'
   import Table from '@lucide/svelte/icons/table'
+  import Tags from '@lucide/svelte/icons/tags'
   import DauTrang from '../../chung/DauTrang.svelte'
   import HopThoai from '../../chung/HopThoai.svelte'
   import SuaSo from '../../chung/SuaSo.svelte'
@@ -23,12 +24,13 @@
   import { phien } from '../../lib/mang.svelte'
   import { hienQR } from '../../lib/qr.svelte'
   import DanhSachHang from './DanhSachHang.svelte'
+  import NhomHang from './NhomHang.svelte'
   import ThanhToan from './ThanhToan.svelte'
   import ThuChi from './ThuChi.svelte'
   import TongQuan from './TongQuan.svelte'
   let { muc = '', hien = true }: { muc?: string; hien?: boolean } = $props()
   let hoi = $state(false), thu = $state(false)
-  const TEN: Record<string, string> = { 'bao-cao': 'Báo cáo', 'thu-chi': 'Thu chi', hang: 'Bảng hàng hoá', import: 'Nhập từ Excel', qr: 'Ngân hàng, mã QR' }
+  const TEN: Record<string, string> = { 'bao-cao': 'Báo cáo', 'thu-chi': 'Thu chi', hang: 'Bảng hàng hoá', nhom: 'Nhóm hàng', import: 'Nhập từ Excel', qr: 'Ngân hàng, mã QR' }
   const MAU = { do: 'bg-red-100 text-red-700', cam: 'bg-amber-100 text-amber-700', la: 'bg-green-100 text-green-700', tim: 'bg-violet-100 text-violet-700', lam: 'bg-sky-100 text-sky-700' }
   const NHOM = $derived([
     { ten: 'Bán hàng', o: [
@@ -40,7 +42,7 @@
     { ten: 'Kho hàng', o: [
       { ten: 'Sản phẩm', Icon: Package, mau: MAU.cam, bam: () => di('hang') }, { ten: 'Nhập hàng', Icon: PackagePlus, mau: MAU.la, bam: () => di('hang/quet') },
       { ten: 'Kiểm kho', Icon: ClipboardCheck, mau: MAU.lam, bam: () => di('hang/quet-kiem') }, { ten: 'Hạn dùng', Icon: CalendarClock, mau: MAU.do, bam: () => di('hang/han'), so: hang.soGanHan },
-      { ten: 'Bảng hàng', Icon: Table, mau: MAU.tim, bam: () => di('quan-ly/hang') }, { ten: 'Nhập Excel', Icon: FileSpreadsheet, mau: MAU.la, bam: () => di('quan-ly/import') }] }
+      { ten: 'Nhóm hàng', Icon: Tags, mau: MAU.cam, bam: () => di('quan-ly/nhom') }, { ten: 'Bảng hàng', Icon: Table, mau: MAU.tim, bam: () => di('quan-ly/hang') }, { ten: 'Nhập Excel', Icon: FileSpreadsheet, mau: MAU.la, bam: () => di('quan-ly/import') }] }
   ] as { ten: string; o: { ten: string; Icon: typeof Store; mau: string; bam: () => void; so?: number }[] }[])
 </script>
 <div class="flex h-full flex-col">
@@ -49,17 +51,18 @@
   <div class="cuon flex-1"><div class="mx-auto max-w-6xl p-3">
     {#if muc === 'hang'}<DanhSachHang />
     {:else if muc === 'import'}{#await import('./ImportExcel.svelte') then m}<m.default />{:catch}<p class="p-6 text-center">Cần có mạng để mở trang này.</p>{/await}
+    {:else if muc === 'nhom'}<NhomHang />
     {:else if muc === 'qr'}<ThanhToan />
     {:else if muc === 'thu-chi'}<ThuChi />
     {:else if muc === 'bao-cao'}<TongQuan {hien} />
     {:else}
       <div class="mx-auto max-w-3xl pb-6">{#each NHOM as n (n.ten)}
         <h2 class="mt-3 mb-2 px-1 text-lg font-semibold first:mt-0">{n.ten}</h2>
-        <div class="the grid gap-y-2 p-2 {n.o.length % 4 ? 'grid-cols-3' : 'grid-cols-4'}">{#each n.o as x (x.ten)}
+        <div class="the grid gap-y-2 p-2 grid-cols-4">{#each n.o as x (x.ten)}
           <button class="flex flex-col items-center gap-1.5 rounded-xl p-2 active:bg-stone-100" onclick={x.bam}><span class="relative flex size-12 items-center justify-center rounded-xl {x.mau}"><x.Icon size={24} />{#if x.so}<span class="absolute -top-1 -right-1 min-w-4 rounded-full bg-loi px-1 text-center text-[10px] leading-4 font-bold text-white">{x.so}</span>{/if}</span><span class="text-center leading-tight">{x.ten}</span></button>{/each}</div>
       {/each}</div>
     {/if}
   </div></div>
 </div>
 {#if thu}<SuaSo tieuDe="Thu bao nhiêu?" kieu="tien" choKhong dau={0} onDong={() => (thu = false)} onXong={(n) => { thu = false; hienQR(n) }} />{/if}
-{#if hoi}<HopThoai tieuDe="Đăng xuất?" onDong={() => (hoi = false)}><p class="mb-3">Lần sau phải gõ lại tên và mật khẩu.</p><button class="nut-loi w-full" onclick={() => { dangXuat(); thay('ban') }}>Đăng xuất</button></HopThoai>{/if}
+{#if hoi}<HopThoai tieuDe="Đăng xuất?" onDong={() => (hoi = false)}><p class="mb-3">Lần sau phải gõ lại tên và mật khẩu.</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoi = false)}>Không</button><button class="nut-loi" onclick={() => { dangXuat(); thay('ban') }}>Đăng xuất</button></div></HopThoai>{/if}

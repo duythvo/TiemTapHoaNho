@@ -73,4 +73,4 @@
   </div></div>
 </div>
 {#if hd}<PhieuIn {hd} {ct} />{/if}
-{#if hoi && hd}<HopThoai tieuDe="Huỷ hoá đơn {hd.ma}?" onDong={() => (hoi = false)}><p class="mb-3">{hienTien(hd.tong_tien)} sẽ không tính vào doanh thu, hàng được cộng lại vào kho. Huỷ rồi không lấy lại được.</p><button class="nut-loi w-full" disabled={gui} onclick={huy}>{gui ? 'Đang huỷ…' : 'Huỷ hoá đơn'}</button></HopThoai>{/if}
+{#if hoi && hd}<HopThoai tieuDe="Huỷ hoá đơn {hd.ma}?" onDong={() => (hoi = false)}><p class="mb-3">{hienTien(hd.tong_tien)} sẽ không tính vào doanh thu, hàng được cộng lại vào kho. Huỷ rồi không lấy lại được.</p><div class="grid grid-cols-2 gap-2"><button class="nut-phu" onclick={() => (hoi = false)}>Không huỷ</button><button class="nut-loi" disabled={gui} onclick={huy}>{gui ? 'Đang huỷ…' : 'Huỷ hoá đơn'}</button></div></HopThoai>{/if}

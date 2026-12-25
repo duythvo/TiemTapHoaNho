@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChanRoi from '../chung/ChanRoi.svelte'
   import HoiLai from '../chung/HoiLai.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
   import { chuLoi, goi, taoKhoa } from '../lib/api'
@@ -35,4 +36,5 @@
     <button class="nut-chinh w-full text-lg" disabled={gui || dem == null || dem < 0 || !mang.coMang}>{gui ? 'Đang lưu…' : 'Lưu số đếm'}</button>
   </form>
 </div>
+<ChanRoi doi={!!chu.trim() && !gui} />
 {#if nghi.length}<HoiLai ds={nghi} onSua={() => (nghi = [])} onDung={() => { nghi = []; luu(true) }} />{/if}

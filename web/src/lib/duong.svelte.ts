@@ -18,8 +18,16 @@ class Duong {
 export const duong = new Duong()
 const laQuet = (t: Trang) => !!t.phan[1]?.startsWith('quet')
 
+// Trang đang nhập dở: hỏi trước khi rời. `lui` gọi sau khi đã lưu hoặc đã đồng ý bỏ nên đi thẳng.
+const giu = new Map<number, (ve: string) => void>()
+let choQua = false
+export const giuTrang = (id: number, hoi: (ve: string) => void) => { giu.set(id, hoi); return () => { giu.delete(id) } }
+
 addEventListener('popstate', () => {
   let i = viTri()
+  const hoi = !choQua && i !== undefined && i < duong.tren.i ? giu.get(duong.tren.id) : undefined
+  choQua = false
+  if (hoi) { history.go(duong.tren.i - i!); hoi(''); return }
   if (i === undefined) { i = duong.tren.i + 1; history.replaceState({ i }, '') } // đổi địa chỉ bằng tay hoặc bằng link
   const con = duong.ngan.filter((t) => t.i <= i)
   duong.ngan = con.at(-1)?.i === i ? con : [...con, doc(i)] // tải lại app rồi mới Back thì dựng lại trang đó
@@ -37,4 +45,6 @@ export const thay = (d: string) => {
   if (laQuet(cu) && laQuet(moi)) moi.id = cu.id // đổi kiểu quét không tắt mở lại camera
   duong.ngan = [...duong.ngan.slice(0, -1), moi]
 }
-export const lui = (ve: string) => { if (duong.tren.i > 0) history.back(); else thay(ve) }
+export const lui = (ve: string) => { if (duong.tren.i > 0) { choQua = true; history.back() } else thay(ve) }
+/** Nút quay lại do người dùng bấm. */
+export const quayLai = (ve: string) => { const hoi = giu.get(duong.tren.id); if (hoi) hoi(ve); else lui(ve) }

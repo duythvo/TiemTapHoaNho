@@ -58,4 +58,4 @@
     {:else}<p class="p-8 text-center text-mo">Khoảng này chưa có khoản nào</p>{/each}
   {/if}
 </div>
-{#if mo_}<PhieuThuChi {...mo_} onDong={() => (mo_ = null)} onXong={() => { mo_ = null; tai() }} />{/if}
+{#if mo_}<PhieuThuChi {...mo_} onDong={() => (mo_ = null)} onXong={() => { if (loc && loc !== mo_?.loai) loc = ''; mo_ = null; tai() }} />{/if}

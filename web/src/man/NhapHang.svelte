@@ -1,6 +1,7 @@
 <script lang="ts">
   import Minus from '@lucide/svelte/icons/minus'
   import Plus from '@lucide/svelte/icons/plus'
+  import ChanRoi from '../chung/ChanRoi.svelte'
   import ChonAnh from '../chung/ChonAnh.svelte'
   import DauTrang from '../chung/DauTrang.svelte'
   import HoiLai from '../chung/HoiLai.svelte'
@@ -53,7 +54,7 @@
           <input id="sl" class="o so text-center text-3xl font-bold" inputmode="decimal" autocomplete="off" disabled={daNhap} onfocus={(e) => e.currentTarget.select()} bind:value={chu} />
           <button type="button" class="nut-phu px-4" disabled={daNhap} onclick={() => doi(1)} aria-label="Thêm một"><Plus /></button></div>
         <div class="mt-2 grid grid-cols-4 gap-2">{#each [6, 12, 24, 30] as n (n)}<button type="button" class="nut-phu px-1" disabled={daNhap} onclick={() => (chu = String(n))}>{n}</button>{/each}</div></div>
-      <OHan bind:giaTri={han} bind:sai={hanSai} nhan="Hạn dùng của lô mới (không bắt buộc)" />
+      <fieldset disabled={daNhap}><OHan bind:giaTri={han} bind:sai={hanSai} nhan="Hạn dùng của lô mới (không bắt buộc)" /></fieldset>
       {#if canHoi}
         <div class="rounded-xl bg-canh-bao-nen p-3 text-canh-bao"><p class="mb-2 font-semibold">Hàng cũ (hạn {hienNgay(hanCu)}) còn trên kệ không?</p>
           <div class="grid grid-cols-2 gap-2">
@@ -66,4 +67,5 @@
     <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang}>{gui ? 'Đang lưu…' : daNhap ? 'Tải lại ảnh' : 'Nhập hàng'}</button></footer>
   </form>
 </div>
+<ChanRoi doi={!gui && (!!tep || (!daNhap && (chu !== '1' || !!han || hanSai)))} />
 {#if nghi.length}<HoiLai ds={nghi} onSua={() => (nghi = [])} onDung={() => { nghi = []; luu(true) }} />{/if}

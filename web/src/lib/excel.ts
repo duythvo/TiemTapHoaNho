@@ -2,7 +2,7 @@ import * as X from 'xlsx'
 import { chuanHoa } from './barcode'
 import { docNgay } from './han'
 import { loiGia, nghiGia, nghiHan, nghiMa, nghiSo } from './kiem_tra'
-import { boDau, type SanPham } from './loc'
+import { boDau, gonTen, timNhom, type SanPham } from './loc'
 import { docSo, docTien } from './tien'
 
 export interface DongHang { dong: number; ten: string; barcode: string; gia_ban: number; gia_nhap: number | null; don_vi: string; so_luong: number | null; muc_sap_het: number | null; nhom: string; vi_tri: string; han_dung: string; capNhat: boolean; canhBao: string }
@@ -20,6 +20,9 @@ export function docExcel(buf: ArrayBuffer, hienCo: SanPham[]): KetQuaDoc {
   const vung = X.utils.decode_range(ws['!ref'])
   const o = (r: number, c: number): X.CellObject | undefined => ws[X.utils.encode_cell({ r, c })]
   const chu = (c?: X.CellObject) => (c?.v == null ? '' : String(c.v).trim())
+  // Chỉ khác chữ hoa hay khoảng trắng thì vào chung một nhóm
+  const coNhom = [...new Set(hienCo.map((x) => x.nhom).filter(Boolean))]
+  const nhomDung = (t: string) => { const n = gonTen(t); if (!n) return ''; const co = timNhom(n, coNhom); if (!co) coNhom.push(n); return co ?? n }
   // Dòng tiêu đề: dòng đầu tiên có cả cột tên và giá bán
   let dau = -1, cot: Record<string, number> = {}
   for (let r = vung.s.r; r <= Math.min(vung.e.r, vung.s.r + 15) && dau < 0; r++) {
@@ -68,7 +71,7 @@ export function docExcel(buf: ArrayBuffer, hienCo: SanPham[]): KetQuaDoc {
     }
     if (sai.length) { kq.loi.push({ dong: n, ten: ten || '(không tên)', lyDo: sai.join(', ') }); continue }
     const co = !!barcode && theoMa.has(barcode)
-    kq.dong.push({ dong: n, ten, barcode, gia_ban: gia_ban!, gia_nhap, don_vi, so_luong, muc_sap_het: muc, nhom: chu(lay('nhom')), vi_tri: chu(lay('vi_tri')), han_dung, capNhat: co, canhBao: [...(!co && theoTen.has(boDau(ten)) ? ['Trùng tên với hàng đã có, sẽ thêm thành món mới'] : []), ...nghiGia(gia_ban!, giaNhapCuoi), ...nghiMa(barcode), ...nghiHan(han_dung), ...nghiSo(so_luong ?? 0, don_vi)].join('. ') })
+    kq.dong.push({ dong: n, ten, barcode, gia_ban: gia_ban!, gia_nhap, don_vi, so_luong, muc_sap_het: muc, nhom: nhomDung(chu(lay('nhom'))), vi_tri: chu(lay('vi_tri')), han_dung, capNhat: co, canhBao: [...(!co && theoTen.has(boDau(ten)) ? ['Trùng tên với hàng đã có, sẽ thêm thành món mới'] : []), ...nghiGia(gia_ban!, giaNhapCuoi), ...nghiMa(barcode), ...nghiHan(han_dung), ...nghiSo(so_luong ?? 0, don_vi)].join('. ') })
   }
   return kq
 }

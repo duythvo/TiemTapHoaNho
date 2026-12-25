@@ -24,7 +24,8 @@
   import { toast } from '../lib/toast'
   let { hien }: { hien: boolean } = $props()
 
-  let chu = $state(''), nhom = $state(''), so = $state(30), hoiXoa = $state(false), sua = $state<SanPham | null>(null), dangTai = $state(false)
+  let chu = $state(''), nhomChon = $state(''), so = $state(30), hoiXoa = $state(false), sua = $state<SanPham | null>(null), dangTai = $state(false)
+  const nhom = $derived(hang.nhom.includes(nhomChon) ? nhomChon : '')
   const kq = $derived(locHang(hang.ds, { ...LOC_TRONG, chu, nhom }))
   $effect(() => { void [chu, nhom]; so = 30 })
 
@@ -36,7 +37,7 @@
     const bo = ngheMayQuet((ma) => {
       const sp = hang.theoBarcode(ma)
       if (!sp) toast.loi('Không có hàng mang mã ' + ma)
-      else if (!sp.dang_ban) toast.loi(`${sp.ten} đang ẩn, vào Hàng hoá để bán lại`)
+      else if (!sp.dang_ban) toast.loi(`${sp.ten} đang ngừng bán, vào Hàng hoá để bán lại`)
       else { them(sp); toast.thanhCong(`Đã thêm ${sp.ten}`) }
     })
     return () => { bo(); document.removeEventListener('visibilitychange', lai) }
@@ -61,7 +62,7 @@
     </div>
     <OTim bind:giaTri={chu} />
     {#if hang.nhom.length}<div class="mt-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-      <button class="chip" aria-pressed={!nhom} onclick={() => (nhom = '')}>Tất cả</button>{#each hang.nhom as n (n)}<button class="chip" aria-pressed={nhom === n} onclick={() => (nhom = nhom === n ? '' : n)}>{n}</button>{/each}</div>{/if}
+      <button class="chip" aria-pressed={!nhom} onclick={() => (nhomChon = '')}>Tất cả</button>{#each hang.nhom as n (n)}<button class="chip" aria-pressed={nhom === n} onclick={() => (nhomChon = nhom === n ? '' : n)}>{n}</button>{/each}</div>{/if}
   </header>
   <KeoTaiLai class="flex-1 p-2 pb-6" onTaiLai={tai}>
     {#if !hang.sanSang}
