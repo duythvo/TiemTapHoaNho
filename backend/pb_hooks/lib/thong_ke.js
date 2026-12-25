@@ -1,17 +1,7 @@
 // Doanh thu theo ngày giờ Việt Nam, không tính đơn đã huỷ.
 module.exports = (tu, den) => {
-  const MAU = /^\d{4}-\d{2}-\d{2}$/
-  if (!MAU.test(tu || '') || !MAU.test(den || '') || tu > den) throw new BadRequestError('Khoảng ngày không hợp lệ')
-  const moc = (ngay, cong) => {
-    const d = new Date(new Date(ngay + 'T00:00:00Z').getTime() - 7 * 3600e3 + cong * 86400e3)
-    return d.toISOString().replace('T', ' ')
-  }
-  const lay = (sql, mau, thamSo) => {
-    const ds = arrayOf(new DynamicModel(mau))
-    $app.db().newQuery(sql).bind(thamSo).all(ds)
-    return JSON.parse(JSON.stringify(ds))
-  }
-  const khoang = { a: moc(tu, 0), b: moc(den, 1) }
+  const { khoang: lap, lay, moc } = require(`${__hooks}/lib/sql.js`)
+  const khoang = lap(tu, den)
   const dau = "FROM hoa_don h WHERE h.trang_thai = 'hoan_tat' AND h.thoi_gian >= {:a} AND h.thoi_gian < {:b}"
   const theoNgay = lay(`SELECT date(h.thoi_gian, '+7 hours') AS ngay, SUM(h.tong_tien) AS tien, COUNT(*) AS so_don ${dau} GROUP BY 1 ORDER BY 1`,
     { ngay: '', tien: 0, so_don: 0 }, khoang)

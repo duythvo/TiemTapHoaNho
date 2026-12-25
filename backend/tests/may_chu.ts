@@ -34,21 +34,22 @@ export async function khoiDong(giaoDien?: string) {
     })
     return { s: r.status, j: await r.json().catch(() => null) }
   }
+  let may = 0 // mỗi lần đăng nhập là một máy khác, không đụng giới hạn dò mật khẩu
   const vao = async (bang: string, identity: string) => {
-    const r = await goi()('POST', `/api/collections/${bang}/auth-with-password`, { identity, password: 'matkhau12345' })
+    const r = await goi()('POST', `/api/collections/${bang}/auth-with-password`, { identity, password: 'matkhau12345' }, bang === 'users' ? { 'CF-Connecting-IP': `10.0.0.${++may}` } : {})
     if (r.s !== 200) throw new Error('Đăng nhập lỗi ' + r.s + ' ' + log.slice(-2000))
     return r.j.token as string
   }
   const goc = goi(await vao('_superusers', 'goc@test.local'))
-  for (const [username, name] of [['me', 'Mẹ'], ['ba', 'Ba']]) {
-    const r = await goc('POST', '/api/collections/users/records', { username, name, password: 'matkhau12345', passwordConfirm: 'matkhau12345' })
+  for (const [username, name] of [['me', 'Mẹ'], ['ba', 'Ba'], ['chu', 'Chủ tiệm']]) {
+    const r = await goc('POST', '/api/collections/users/records', { username, name, la_admin: username === 'chu', password: 'matkhau12345', passwordConfirm: 'matkhau12345' })
     if (r.s !== 200) throw new Error(JSON.stringify(r.j))
   }
-  const tokenMe = await vao('users', 'me'), tokenBa = await vao('users', 'ba')
+  const tokenMe = await vao('users', 'me'), tokenBa = await vao('users', 'ba'), tokenChu = await vao('users', 'chu')
   const me = goi(tokenMe), ba = goi(tokenBa)
   let dem = 0
   return {
-    url, khach: goi(), goc, me, ba, tokenMe, tokenBa, tokenGoc: await vao('_superusers', 'goc@test.local'),
+    url, khach: goi(), goc, me, ba, chu: goi(tokenChu), goi, vao, tokenMe, tokenBa, tokenChu, tokenGoc: await vao('_superusers', 'goc@test.local'),
     khoa: () => `khoa-test-${++dem}`,
     async themHang(o: object = {}) {
       const r = await me('POST', '/api/collections/san_pham/records', { ten: 'Hàng ' + ++dem, gia_ban: 15000, don_vi: 'gói', dang_ban: true, ...o })

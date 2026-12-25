@@ -25,7 +25,10 @@ onRecordUpdateRequest((e) => {
     // Chỉ soát khi đổi giá: món cũ lỡ sai giá vẫn thêm ảnh, ẩn, xoá được
     const ban = e.record.getInt('gia_ban'), nhap = e.record.getInt('gia_nhap')
     if (ban !== cu.getInt('gia_ban') || nhap !== cu.getInt('gia_nhap')) require(`${__hooks}/lib/gia.js`)(ban, nhap)
+    const nk = require(`${__hooks}/lib/nhat_ky.js`), truoc = nk.chup(cu)
     e.next()
+    const doi = nk.soHang(truoc, nk.chup(e.record))
+    if (doi) nk.ghi(tx, e.auth, 'hang', doi)
   })
   e.app = goc
 }, 'san_pham')
