@@ -359,5 +359,8 @@ Bước này không có trong bảng ban đầu. Nên làm ngay sau Bước 5 đ
 - Chữ và khung còn 80%; riêng ô nhập giữ 16px để iPhone không tự phóng to.
 - Luồng bán: lưới ảnh, rồi trang Xác nhận đơn (giảm giá, tiền thối, tên khách, ghi chú, tiền mặt/chuyển khoản). Không có giao hàng.
 - Mã VietQR kèm số tiền tạo ngay trong app, không gọi img.vietqr.io. Ảnh QR tự tải lên dùng dự phòng.
+- Chạm vào món là mở thẳng trang sửa. Xoá là xoá mềm (`da_xoa`): mọi máy mất món đó, đơn cũ còn nguyên, mã vạch dùng lại được.
+- Sổ thu chi: tiền bán tự lấy từ đơn, khoản khác ghi tay. Nhập kho không tự ghi thành khoản chi. Không có quỹ tiền, sổ nợ.
+- Lãi tính theo giá nhập lưu lúc bán (`gia_von`); món chưa có giá nhập thì báo riêng.
 
 Còn thiếu: file Excel thật của tiệm, cần trước Bước 5.
