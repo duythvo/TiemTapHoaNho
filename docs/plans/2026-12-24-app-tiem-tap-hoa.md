@@ -332,10 +332,10 @@ Bước này không có trong bảng ban đầu. Nên làm ngay sau Bước 5 đ
 
 **Files:** `Dockerfile`, `compose.yml`, `.env.example`, `.github/workflows/image.yml`, `docs/trien-khai.md`
 
-- [ ] Dockerfile nhiều tầng: Node build web, Alpine chạy PocketBase linux_amd64 (sha256 `9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607`). Chạy với `--automigrate=false --hooksPool=5`, `GOMEMLIMIT=256MiB`.
+- [x] Dockerfile nhiều tầng: Node build web, Alpine chạy PocketBase linux_amd64 (sha256 `9e34bd66faa6fbb972d17964f980a47947c1f1e8175edaecc9ad02845f07f607`). Chạy với `--automigrate=false --hooksPool=5`, `GOMEMLIMIT=256MiB`.
 - [ ] GitHub Actions: test đạt thì build và đẩy lên GHCR khi gắn tag phiên bản. Sau lần đẩy đầu, chuyển package trên GHCR sang public để server tải không cần đăng nhập. Server chỉ `docker compose pull && docker compose up -d`.
-- [ ] Compose: `app` (volume `pb_data`, cổng 8090 cho mạng nhà/Tailscale) và `cloudflared` (token trong `.env`), đều `restart: unless-stopped`.
-- [ ] Tài liệu: cài Linux và Docker, tắt ngủ khi gập máy, tạo superuser, tạo 3 tài khoản và đặt lại mật khẩu ở `/_/`, cập nhật, quay về bản cũ, khôi phục sao lưu.
+- [x] Compose: `app` (volume `pb_data`, cổng 8090 cho mạng nhà/Tailscale) và `cloudflared` (token trong `.env`), đều `restart: unless-stopped`.
+- [x] Tài liệu: cài Linux và Docker, tắt ngủ khi gập máy, tạo superuser, tạo 3 tài khoản và đặt lại mật khẩu ở `/_/`, cập nhật, quay về bản cũ, khôi phục sao lưu.
 - [ ] Bản sao lưu nằm cùng ổ với dữ liệu nên hỏng ổ là mất cả hai. Mỗi đêm sau 2 giờ sáng, cron trên server dùng `rclone copy` chép `pb_data/backups` lên Google Drive. Cấu hình rclone (có token) chỉ nằm trên server, không commit.
 - [ ] Kiểm tra: từ 4G đăng nhập và bán được, `/_/` ra 404; trong mạng nhà `/_/` mở được; khôi phục thử một bản sao lưu; khởi động lại máy thì app tự lên. Commit.
 

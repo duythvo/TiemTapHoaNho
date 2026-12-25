@@ -1,0 +1,15 @@
+# Chỉ cho những thứ cần để dựng vào image; dữ liệu và mật khẩu không bao giờ lọt vào.
+*
+!package.json
+!package-lock.json
+!scripts/tai-pocketbase.mjs
+!backend/package.json
+!backend/pb_hooks
+!backend/pb_migrations
+!web
+web/node_modules
+web/dist
+web/e2e
+web/test-results
+web/playwright-report
+**/.env*

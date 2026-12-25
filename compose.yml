@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ghcr.io/duythvo/tiemtaphoanho:${BAN:-latest}
+    restart: unless-stopped
+    volumes:
+      - ./pb_data:/pb_data
+    ports:
+      - "8090:8090" # chỉ mạng nhà/Tailscale; không mở cổng này trên router
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      app:
+        condition: service_healthy
