@@ -234,3 +234,13 @@ test('không mất nhóm khi bấm nhầm Nhóm mới, vuốt về thì hỏi', 
   await page.goBack(); await page.getByRole('button', { name: 'Ở lại' }).click(); await expect(page.getByLabel('Để ở đâu')).toHaveValue('Kệ 5')
   await page.goBack(); await page.getByRole('button', { name: 'Bỏ thay đổi' }).click(); await expect(page.getByLabel('Để ở đâu')).toHaveCount(0); expect((await mc.sp(id)).vi_tri).toBe('')
 })
+test('quét bán gặp mã lạ: thêm hàng xong vào đơn luôn, ảnh lỗi thử lại không cộng hai lần', async ({ page, mc }) => {
+  const n = 'Lạ ' + mc.khoa(), ma = 'LA' + String(Date.now()).slice(-9); await vao(page, mc); await page.getByRole('button', { name: 'Quét mã vạch' }).click()
+  await page.getByLabel('Gõ mã vạch').fill(ma); await page.getByRole('button', { name: 'Tìm', exact: true }).click(); await page.getByRole('button', { name: 'Thêm hàng này' }).click()
+  await page.getByLabel('Tên hàng', { exact: true }).fill(n); await page.getByLabel('Đơn vị', { exact: true }).fill('gói'); await page.getByLabel('Giá bán').fill('12000'); await page.getByLabel('Số lượng nhập').fill('24'); await page.locator('input[capture]').setInputFiles('public/icon-512.png')
+  await page.route('**/api/collections/san_pham/records/*', (r) => r.abort(), { times: 1 })
+  await page.getByRole('button', { name: 'Lưu và thêm vào đơn' }).click(); const lai = page.getByRole('button', { name: 'Thử lại' }); await expect(lai).toBeEnabled({ timeout: 15000 }); await lai.click()
+  await expect(page.getByText(`Đã thêm ${n} vào đơn`)).toBeVisible(); const xem = page.getByRole('button', { name: /Xem đơn \(1 món\)/ }); await expect(xem).toContainText('12.000đ'); await xem.click()
+  await expect(page.getByText('Xác nhận đơn')).toBeVisible(); await expect(page.getByLabel(`Bỏ ${n}`)).toHaveCount(1); await page.getByRole('button', { name: 'Bán nhanh' }).click(); await expect(page.getByText(/Đã lưu HD/)).toBeVisible()
+  const [s] = await mc.ds('san_pham', `ten='${n}'`); expect(s).toMatchObject({ barcode: ma, ton: 23, hinh: expect.stringMatching(/jpg$/) }); expect((await mc.ds('hoa_don_chi_tiet', `san_pham='${s.id}'`)).map((x) => x.so_luong)).toEqual([1])
+})

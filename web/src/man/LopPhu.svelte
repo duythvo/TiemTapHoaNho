@@ -23,7 +23,7 @@
 {:else if goc === 'quan-ly'}{#await import('./quan_ly/QuanLy.svelte') then m}<m.default muc={viec} {hien} />{:catch}<DauTrang tieuDe="Quản lý" ve="quan-ly" /><p class="p-6 text-center">Cần có mạng để mở trang này.</p>{/await}
 {:else if goc === 'hoa-don'}<ChiTietHoaDon id={viec} />
 {:else if viec === 'han'}<HanDung />
-{:else if viec === 'moi'}<FormHang mau={hang.theoId.get(trang.hoi.get('tu') ?? '')} ma={trang.hoi.get('ma') ?? ''} quet={trang.hoi.has('quet')} />
+{:else if viec === 'moi'}<FormHang mau={hang.theoId.get(trang.hoi.get('tu') ?? '')} ma={trang.hoi.get('ma') ?? ''} quet={trang.hoi.has('quet')} ban={trang.hoi.has('ban')} />
 {:else if sp && (viec === 'ct' || viec === 'sua')}<FormHang {sp} />
 {:else if sp && viec === 'nhap'}<NhapHang {sp} quet={trang.hoi.has('quet')} />
 {:else if sp && viec === 'kiem'}<KiemKho {sp} quet={trang.hoi.has('quet')} />

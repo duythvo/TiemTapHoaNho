@@ -18,6 +18,7 @@
   import { chuLoi, goi, taoKhoa } from '../lib/api'
   import { chuanHoa } from '../lib/barcode'
   import { di, lui } from '../lib/duong.svelte'
+  import { gio } from '../lib/gio.svelte'
   import { anh, hang } from '../lib/hang.svelte'
   import { gonTen, timNhom, type SanPham } from '../lib/loc'
   import { loiGia, nghiGia, nghiHan, nghiMa, nghiSo, nghiTen } from '../lib/kiem_tra'
@@ -26,7 +27,8 @@
   import { docSo, docTien, hienSo, hienTien } from '../lib/tien'
   import { toast } from '../lib/toast'
   // sp: sửa hàng có sẵn. mau: thêm hàng mới, điền sẵn theo món này.
-  let { sp, mau, ma = '', quet = false }: { sp?: SanPham; mau?: SanPham; ma?: string; quet?: boolean } = $props()
+  // ban: đang quét bán gặp mã lạ, lưu xong thì cho món vào đơn luôn.
+  let { sp, mau, ma = '', quet = false, ban = false }: { sp?: SanPham; mau?: SanPham; ma?: string; quet?: boolean; ban?: boolean } = $props()
   const goc = $props.id() // hai trang sản phẩm có thể chồng nhau, ô nhập không được trùng id
   const so = (n: number | undefined) => (n ? hienSo(n).replaceAll('.', '') : '')
   const doc = (g?: SanPham, laSua = false) => ({ ten: g?.ten ?? '', barcode: laSua ? g!.barcode : ma, gia_ban: so(g?.gia_ban), gia_nhap: so(g?.gia_nhap), don_vi: g?.don_vi ?? '', nhom: g?.nhom ?? '', vi_tri: g?.vi_tri ?? '', muc: so(g?.muc_sap_het), so_luong: '', han: laSua ? g!.han_dung : '', dang_ban: laSua ? g!.dang_ban : true })
@@ -37,7 +39,7 @@
   let gui = $state(false), loi = $state<Record<string, string>>({}), hoiXoa = $state(false), quetMa = $state(false), nhomMoi = $state(false)
   // Lưu theo từng bước; bước nào xong rồi thì bấm lại không làm lần nữa
   // svelte-ignore state_referenced_locally
-  let daLuu = $state(sp?.id ?? ''), daNhap = $state(false), dangDo = $state('')
+  let daLuu = $state(sp?.id ?? ''), daNhap = $state(false), vaoDon = $state(false), dangDo = $state('')
   const khoa = taoKhoa()
   // Vừa nhập kho, hoặc máy khác vừa sửa: ô nào chưa đụng tới thì lấy số mới
   $effect(() => {
@@ -78,6 +80,7 @@
       const { muc: m, han: h, ...con } = Object.fromEntries(Object.entries(het).filter(([k]) => !sp || khac(k as keyof typeof dau))) as Record<string, unknown>
       const r = await luuHang(daLuu || undefined, { ...con, ...(m !== undefined ? { muc_sap_het: m } : {}), ...(h !== undefined ? { han_dung: h } : {}), ...(xoaAnh && !tep ? { hinh: null } : {}) })
       daLuu = r.id
+      if (ban && !vaoDon) vaoDon = gio.them(r) // khách đang chờ: vào đơn ngay, ảnh hay số lượng nhập có lỗi thì thử lại sau
       if (sl && !daNhap) {
         buoc = 'Đã lưu hàng, chưa nhập được số lượng'
         const k = await goi<{ ton: number; han_dung: string }>('nhap', { khoa, san_pham: r.id, so_luong: sl })
@@ -85,8 +88,9 @@
       }
       if (tep) { buoc = 'Đã lưu hàng, chưa tải được ảnh'; await taiAnh(r.id, tep); tep = null }
       hang.tai().catch(() => {})
-      toast.thanhCong(sp ? 'Đã lưu thay đổi' : sl ? `Đã nhập ${hienSo(sl)} ${r.ten}` : `Đã thêm ${r.ten}`)
-      lui(quet ? 'hang/quet' : 'hang')
+      if (ban && !vaoDon) toast.loi(`Đã lưu ${r.ten} nhưng chưa vào đơn: đơn trước chưa rõ đã lưu chưa, mở đơn bấm Gửi lại`)
+      else toast.thanhCong(sp ? 'Đã lưu thay đổi' : ban ? `Đã thêm ${r.ten} vào đơn` : sl ? `Đã nhập ${hienSo(sl)} ${r.ten}` : `Đã thêm ${r.ten}`)
+      lui(ban ? 'ban/quet' : quet ? 'hang/quet' : 'hang')
     } catch (x) { dangDo = `${buoc}. ${chuLoi(x)}`; toast.loi(dangDo) } finally { gui = false }
   }
   async function xoa() {
@@ -118,7 +122,7 @@
   </DauTrang>
   <form onsubmit={(e) => { e.preventDefault(); luu() }} class="flex min-h-0 flex-1 flex-col" novalidate>
     <div class="cuon flex-1"><div class="mx-auto max-w-xl space-y-2 pb-4">
-      {#if ma && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Mã <b class="break-all">{ma}</b> chưa có, thêm mới nhé.</p>{/if}
+      {#if ma && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Mã <b class="break-all">{ma}</b> {ban ? 'chưa có. Lưu xong món này vào đơn luôn.' : 'chưa có, thêm mới nhé.'}</p>{/if}
       {#if mau && !sp}<p class="m-3 rounded-xl bg-chinh-nhat p-3 text-chinh-dam">Đã điền theo <b>{mau.ten}</b>. Sửa tên, giá rồi quét mã của món mới.</p>{/if}
       <div class="bg-white p-3"><ChonAnh {sp} bind:tep bind:xoa={xoaAnh} /></div>
       {#snippet coBan()}
@@ -153,7 +157,7 @@
       {/snippet}{@render khoi('Kho và hạn dùng', kho)}
       {#if dangDo && !gui}<p class="m-3 rounded-xl bg-loi-nen p-3 text-loi" role="alert">{dangDo}. Bấm nút dưới để thử lại.</p>{/if}
     </div></div>
-    <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang || (!!sp && !coDoi)}>{gui ? 'Đang lưu…' : dangDo ? 'Thử lại' : sp ? 'Lưu thay đổi' : 'Lưu'}</button></footer>
+    <footer class="shrink-0 border-t border-vien bg-white p-2 pb-[calc(.5rem+env(safe-area-inset-bottom))]"><button class="nut-chinh mx-auto flex w-full max-w-xl text-lg" disabled={gui || !mang.coMang || (!!sp && !coDoi)}>{gui ? 'Đang lưu…' : dangDo ? 'Thử lại' : sp ? 'Lưu thay đổi' : ban ? 'Lưu và thêm vào đơn' : 'Lưu'}</button></footer>
   </form>
   {#if quetMa}<div class="absolute inset-0 z-20 flex flex-col bg-white"><header class="flex shrink-0 items-center gap-1 px-1 py-1"><button class="nut-tron" onclick={() => (quetMa = false)} aria-label="Đóng máy quét"><ArrowLeft /></button><p class="text-xl font-bold">Quét mã cho món này</p></header><div class="min-h-0 flex-1"><KhungQuet {onMa} /></div></div>{/if}
 </div>

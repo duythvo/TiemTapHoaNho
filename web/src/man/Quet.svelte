@@ -53,7 +53,7 @@
   <div class="min-h-0 flex-1"><KhungQuet {onMa} tamDung={!!cho || !!an || gui} /></div>
   {#if la}
     <div class="shrink-0 bg-canh-bao-nen p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] text-canh-bao" role="alert"><p class="break-all">Chưa có hàng mang mã <b>{la}</b></p>
-      <button class="nut-phu mt-2 w-full" disabled={!mang.coMang} onclick={() => di(`hang/moi?ma=${encodeURIComponent(la)}`)}>Thêm hàng này</button></div>
+      <button class="nut-phu mt-2 w-full" disabled={!mang.coMang} onclick={() => di(`hang/moi?ma=${encodeURIComponent(la)}${kieu === 'ban' ? '&ban=1' : ''}`)}>Thêm hàng này</button></div>
   {:else if sp}
     <div class="shrink-0 space-y-3 rounded-t-2xl bg-white p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))]" role="region" aria-label="Món vừa quét" aria-live="polite">
       <div class="flex items-center gap-3"><Hinh {sp} co="size-20" />
