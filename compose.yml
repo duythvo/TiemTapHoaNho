@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${DOCKERHUB_USERNAME:?Chưa đặt DOCKERHUB_USERNAME trong .env}/tiemtaphoanho:${BAN:-latest}
+    image: ${DOCKERHUB_USERNAME}/tiemtaphoanho:${BAN:-latest}
     restart: unless-stopped
     volumes:
       - ./pb_data:/pb_data
