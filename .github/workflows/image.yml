@@ -1,9 +1,11 @@
-# Mỗi lần push: chạy test. Gắn tag vX.Y.Z: test đạt thì dựng image và đẩy lên GHCR.
+# Push lên main (latest), gắn tag vX.Y.Z (vX.Y.Z + latest), hoặc chạy tay:
+# chạy test, đạt thì dựng image và đẩy lên Docker Hub.
 name: image
 on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -20,19 +22,29 @@ jobs:
       - run: npm run tai-pb
       - run: ${{ matrix.viec }}
   image:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: Dựng và đẩy
+      - name: Dựng và đẩy lên Docker Hub
         env:
-          TOKEN: ${{ github.token }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          ANH="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$ANH:$GITHUB_REF_NAME" -t "$ANH:latest" .
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "Thiếu secret DOCKERHUB_USERNAME hoặc DOCKERHUB_TOKEN" >&2
+            exit 1
+          fi
+          TEN_REPO="${GITHUB_REPOSITORY#*/}"
+          ANH="${DOCKERHUB_USERNAME,,}/${TEN_REPO,,}"
+          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          trap 'docker logout || true' EXIT
+          TAGS=(-t "$ANH:latest")
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAGS+=(-t "$ANH:$GITHUB_REF_NAME")
+          fi
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            "${TAGS[@]}" .
           docker push --all-tags "$ANH"

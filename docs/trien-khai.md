@@ -21,8 +21,14 @@ Trong tài liệu, `banhang.ten-mien.com` là tên miền phụ, `IP-MAY-DELL` l
 
 ## 2. Phát hành phiên bản
 
-Trên máy viết code: `git tag v1.0.0 && git push origin main v1.0.0`. GitHub Actions chạy test, đạt thì đẩy image lên GHCR.
-Lần đầu tiên: vào GitHub → Packages → `tiemtaphoanho` → Package settings → đổi sang **Public** để máy Dell tải không cần đăng nhập.
+Lần đầu tiên, thiết lập 2 secrets trong GitHub repo (`Settings → Secrets and variables → Actions`):
+
+- `DOCKERHUB_USERNAME`: tên tài khoản Docker Hub.
+- `DOCKERHUB_TOKEN`: Access Token tạo trên Docker Hub (`Account Settings → Personal access tokens`, quyền `Read & Write`).
+
+Khi push lên `main`, GitHub Actions tự chạy test rồi dựng và đẩy `<DOCKERHUB_USERNAME>/tiemtaphoanho:latest` lên Docker Hub.
+Khi muốn phát hành bản có số phiên bản: `git tag v1.0.0 && git push origin main v1.0.0` (đẩy cả tag `v1.0.0` và `latest`). Có thể chạy tay trong tab **Actions → image → Run workflow**.
+Nếu để repository trên Docker Hub ở chế độ **Public** thì máy Dell tải không cần đăng nhập; nếu để Private thì chạy `docker login` trên máy Dell trước.
 
 ## 3. Tạo tunnel
 
@@ -35,7 +41,7 @@ Cloudflare → Zero Trust → Networks → Tunnels → tạo tunnel kiểu Cloud
 mkdir -p ~/tiem/pb_data && cd ~/tiem
 curl -fO https://raw.githubusercontent.com/duythvo/TiemTapHoaNho/main/compose.yml
 curl -fo .env https://raw.githubusercontent.com/duythvo/TiemTapHoaNho/main/.env.example
-chmod 600 .env && nano .env      # điền TUNNEL_TOKEN và BAN=v1.0.0
+chmod 600 .env && nano .env      # điền DOCKERHUB_USERNAME, TUNNEL_TOKEN và BAN=v1.0.0 (hoặc latest)
 ```
 
 **Chuyển dữ liệu từ máy Windows** (giữ nguyên hàng, đơn, tài khoản):
